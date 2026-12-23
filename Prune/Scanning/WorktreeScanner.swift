@@ -169,7 +169,7 @@ struct WorktreeScanner: ItemScanner {
         if let lock = entry.lockedReason {
             action = nil
             status = "Locked"
-            reason = lock.isEmpty ? "This worktree is locked, so Sweep leaves it alone." : "Locked: \(lock)"
+            reason = lock.isEmpty ? "This worktree is locked, so Prune leaves it alone." : "Locked: \(lock)"
         } else {
             do {
                 try context.policy.validate(path)
@@ -214,7 +214,7 @@ struct WorktreeScanner: ItemScanner {
 
     private func orphanItem(_ url: URL, usage: DiskUsage, _ context: ScanContext) -> Item {
         var action: CleanAction? = .delete(url)
-        var reason = "Git no longer tracks this folder, so Sweep can’t check what’s inside."
+        var reason = "Git no longer tracks this folder, so Prune can’t check what’s inside."
         do {
             try context.policy.validate(url)
         } catch {

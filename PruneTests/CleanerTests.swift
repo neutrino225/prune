@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Sweep
+@testable import Prune
 
 struct CleanerTests {
     private func cleaner(_ home: TempHome, shell: FakeShell = FakeShell()) -> Cleaner {

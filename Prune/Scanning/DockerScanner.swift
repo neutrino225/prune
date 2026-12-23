@@ -14,7 +14,7 @@ struct DockerScanner: ItemScanner {
         do {
             usage = try DockerParser.parse(result.stdout)
         } catch {
-            throw ScanUnavailable(kind: .failed, message: "Sweep couldn’t read Docker’s reply. Try scanning again.")
+            throw ScanUnavailable(kind: .failed, message: "Prune couldn’t read Docker’s reply. Try scanning again.")
         }
 
         var note: String?

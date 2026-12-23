@@ -1,7 +1,7 @@
-# Wipe & Sweep — design
+# Keyhold & Prune — design
 
-Two small native Mac apps. **Wipe** locks the keyboard so it can be cleaned.
-**Sweep** reclaims disk space that developer tooling quietly eats: git
+Two small native Mac apps. **Keyhold** locks the keyboard so it can be cleaned.
+**Prune** reclaims disk space that developer tooling quietly eats: git
 worktrees, Docker, dependency folders, package caches.
 
 Working names; both are easy to change (one string in `project.yml`).
@@ -13,16 +13,16 @@ Working names; both are easy to change (one string in `project.yml`).
 | Language / UI | Swift 6, SwiftUI, AppKit only where SwiftUI can't reach (event tap, floating panel) | Native look and behaviour for free |
 | Minimum OS | macOS 26 | Machine runs macOS 27; lets us use Liquid Glass and current APIs without fallbacks |
 | Project | XcodeGen `project.yml` → `.xcodeproj`, built with `xcodebuild` | Project file stays readable and diffable; `xcodegen` is already installed |
-| Sandbox | Off for both | Wipe needs a global event tap; Sweep needs to read and delete across the home folder and run `git` / `docker` |
-| Signing | Ad-hoc ("Sign to Run Locally") | Personal use. Consequence: macOS forgets Wipe's Accessibility grant when the binary changes, so it must be re-granted after each rebuild |
+| Sandbox | Off for both | Keyhold needs a global event tap; Prune needs to read and delete across the home folder and run `git` / `docker` |
+| Signing | Ad-hoc ("Sign to Run Locally") | Personal use. Consequence: macOS forgets Keyhold's Accessibility grant when the binary changes, so it must be re-granted after each rebuild |
 | Dependencies | None | Nothing here needs a third-party package |
 | State | `@Observable` models, `@MainActor` UI, work off the main actor in `actor`s / task groups | Swift 6 strict concurrency |
-| Layout | `apps/Wipe`, `apps/Sweep`, each self-contained | Two independent builds, two agents, no shared files |
+| Layout | `apps/Keyhold`, `apps/Prune`, each self-contained | Two independent builds, two agents, no shared files |
 
 ### Design-system rules (both apps)
 
 - System components first: `NavigationSplitView`, `Table`, `Form`, `MenuBarExtra`, `Settings`, `.confirmationDialog`, `.inspector`. No custom chrome, no custom title bars.
-- Liquid Glass comes from the system on toolbars, sidebars and sheets. Use `.glassEffect()` only for the one floating surface we draw ourselves (Wipe's lock HUD). Never glass on content rows.
+- Liquid Glass comes from the system on toolbars, sidebars and sheets. Use `.glassEffect()` only for the one floating surface we draw ourselves (Keyhold's lock HUD). Never glass on content rows.
 - SF Symbols only, with hierarchical rendering. Semantic colours (`.primary`, `.secondary`, `Color.accentColor`, `.red` for destructive). No hard-coded hex.
 - Text styles (`.largeTitle`, `.headline`, `.body`, `.callout`, `.caption`) rather than point sizes; sizes use `.monospacedDigit()` so columns don't jitter.
 - Colour never carries meaning alone: every status has a symbol and a word.
@@ -33,7 +33,7 @@ Working names; both are easy to change (one string in `project.yml`).
 
 ---
 
-## 1. Wipe — keyboard lock
+## 1. Keyhold — keyboard lock
 
 ### What it does
 
@@ -89,8 +89,8 @@ Play Sounds                    ✓
 Launch at Login
 ────────────────
 Accessibility Access…          (only shown when not granted)
-About Wipe
-Quit Wipe                      ⌘Q
+About Keyhold
+Quit Keyhold                      ⌘Q
 ```
 
 ### First run
@@ -114,10 +114,10 @@ granted. Closes itself after that.
 ### Structure
 
 ```
-apps/Wipe/
+apps/Keyhold/
   project.yml
-  Wipe/
-    WipeApp.swift            App entry, MenuBarExtra
+  Keyhold/
+    KeyholdApp.swift            App entry, MenuBarExtra
     KeyboardLock.swift       @Observable state machine: idle → arming → locked → disarming
     EventTap.swift           CGEventTap wrapper, no UI knowledge
     ChordDetector.swift      Pure logic: both-⌘ hold detection (unit tested)
@@ -127,7 +127,7 @@ apps/Wipe/
     Permissions.swift        AX trust check, open Settings
     Settings.swift           @AppStorage-backed preferences, login item
     Assets.xcassets          App icon, accent colour
-  WipeTests/
+  KeyholdTests/
     ChordDetectorTests.swift
     KeyboardLockTests.swift
 ```
@@ -138,7 +138,7 @@ without a real event tap.
 
 ---
 
-## 2. Sweep — developer disk cleaner
+## 2. Prune — developer disk cleaner
 
 ### What it does
 
@@ -162,7 +162,7 @@ image, and ~30 GB across npm, pnpm, bun, cargo, `~/.cache`, `~/Library/Caches`.
 
 ```
 ┌────────────────┬──────────────────────────────────────────────────────────────┐
-│ Sweep          │  ⟳ Scan                       Clean 14.2 GB…   🔍  ⓘ        │
+│ Prune          │  ⟳ Scan                       Clean 14.2 GB…   🔍  ⓘ        │
 │                ├──────────────────────────────────────────────────────────────┤
 │ 􀎞 Overview     │  Git Worktrees                         31 found · 11.8 GB    │
 │                │                                                              │
@@ -237,7 +237,7 @@ caches, unavailable simulators (`xcrun simctl delete unavailable`).
 first. Review by default; nothing pre-ticked.
 
 **Large folders.** Read-only. The biggest folders in the home directory that
-no category owns (`~/.claude`, `~/.cursor`, …) with Reveal in Finder. Sweep
+no category owns (`~/.claude`, `~/.cursor`, …) with Reveal in Finder. Prune
 doesn't know what's safe inside them, so it doesn't offer to delete.
 
 ### Cleaning
@@ -282,17 +282,17 @@ fills in as each finishes. Scans are cancellable.
 ### Structure
 
 ```
-apps/Sweep/
+apps/Prune/
   project.yml
-  Sweep/
-    SweepApp.swift
+  Prune/
+    PruneApp.swift
     Model/      Item.swift, Category.swift, Risk.swift, AppModel.swift
     Scanning/   Scanner.swift + one file per scanner, DiskSizer.swift, Shell.swift
     Cleaning/   Cleaner.swift, SafetyPolicy.swift
     Views/      RootView, SidebarView, OverviewView, CategoryTableView,
                 ItemInspector, CleanSheet, CleanProgressView, SettingsView
     Assets.xcassets
-  SweepTests/
+  PruneTests/
     SafetyPolicyTests, WorktreeParserTests, DockerParserTests,
     DependencyScannerTests (temp-dir fixtures), DiskSizerTests
 ```
@@ -309,22 +309,22 @@ days) · Move to Trash instead of deleting · which categories to scan.
 Mobbin covers iOS and web only, so these are borrowed for structure, not
 platform styling. Where this section differs from the text above, this wins.
 
-**Sweep — Overview**
+**Prune — Overview**
 - One segmented capacity bar with a legend list directly under it: coloured dot, category name, size right-aligned (stoic local storage, Google One storage).
 - Category rows carry a share: name · thin proportional bar · "% of reclaimable" · size (Rocket Money spending table, Copilot Money categories).
 - A "Recommended" group of up to three cards, each one concrete safe win with the saving in the copy and a single button: "Remove 6 merged worktrees — frees 3.0 GB  [Review]" (stoic "Remove downloaded media — save up to 13.2 MB").
 
-**Sweep — Clean confirmation**
+**Prune — Clean confirmation**
 - Title is the question with the count: "Delete 14 Items?" (Shopify, Dropbox).
 - Body says the consequence in plain words, one or two sentences: what is gone for good, what will be re-downloaded (Dropbox, Confluence).
 - "These items will be deleted" list inside the sheet (AirOps), Has-work items in their own group with the reason.
 - The destructive button names the action and count — "Delete 14 Items" — never a bare "OK" / "Clean" (Krea, AirOps). Cancel is the default button.
 - No type-to-confirm; the second confirmation is reserved for Has-work items only.
 
-**Sweep — Selection**
+**Prune — Selection**
 - Persistent selection summary "6 of 31 selected · 4.3 GB" at the bottom of the table (Plane, Confluence bulk bars).
 
-**Wipe — Accessibility onboarding**
+**Keyhold — Accessibility onboarding**
 - A single permission row: icon, "Accessibility", one-line reason, trailing button "Open Settings" that becomes a green check + "Granted" (Craft permission card, Truecaller checklist).
 - Under it two short reassurance lines with symbols: "Why it's needed" and "You're in control — remove access any time in System Settings" (Spotify permission primer).
 - One primary button only.
@@ -352,21 +352,21 @@ like a helpful person rather than a system dialog.
 - Say what happens in plain words, second person, present tense: "Lock your keyboard, give it a proper clean, and pick up right where you left off."
 - Warm but never cute: no exclamation marks, no jokes, no jargon ("pause your keys", not "intercept key events").
 - Headlines in sentence case ("Keyboard locked", "You're all set"). Menu items and buttons keep Apple's title case ("Open Settings", "Lock Keyboard").
-- Reassure where a person might hesitate: "Wipe never records or sends what you type."
-- For Sweep: lead with the benefit and the number ("Free up 14.2 GB"), explain cost honestly ("You'll need to reinstall packages next time you open this project"), and never alarm.
+- Reassure where a person might hesitate: "Keyhold never records or sends what you type."
+- For Prune: lead with the benefit and the number ("Free up 14.2 GB"), explain cost honestly ("You'll need to reinstall packages next time you open this project"), and never alarm.
 
 **Motifs**
-- Wipe: the ⌘ keycap — two of them in onboarding, one on the app icon with a sparkle.
-- Sweep: the same tile, wash and rounded headings; its icon uses the same iris tile with a sparkle so the two read as a pair.
+- Keyhold: the ⌘ keycap — two of them in onboarding, one on the app icon with a sparkle.
+- Prune: the same tile, wash and rounded headings; its icon uses the same iris tile with a sparkle so the two read as a pair.
 
 ## Build order
 
-1. Wipe — small, one agent.
-2. Sweep — one agent for model + scanners + cleaner with tests, then views.
+1. Keyhold — small, one agent.
+2. Prune — one agent for model + scanners + cleaner with tests, then views.
 3. I build both with `xcodebuild`, run the tests, launch each app, and review
    the UI against this document before handing over.
 
 ## Verification
 
-- Wipe: unit tests green; manual: lock, type, unlock by chord, by button, by timer; kill the process while locked and confirm the keyboard returns.
-- Sweep: unit tests green; scan this machine and sanity-check sizes against `du`; clean one safe cache and one merged worktree end to end. Nothing else is deleted during testing.
+- Keyhold: unit tests green; manual: lock, type, unlock by chord, by button, by timer; kill the process while locked and confirm the keyboard returns.
+- Prune: unit tests green; scan this machine and sanity-check sizes against `du`; clean one safe cache and one merged worktree end to end. Nothing else is deleted during testing.

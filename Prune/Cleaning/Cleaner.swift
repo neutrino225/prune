@@ -24,8 +24,8 @@ private enum CleanError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unknownItem: "This list is out of date. Scan again, then try once more."
-        case .readOnly: "Sweep can show this item but doesn’t remove it."
-        case .notConfirmed: "This holds your work, so Sweep kept it."
+        case .readOnly: "Prune can show this item but doesn’t remove it."
+        case .notConfirmed: "This holds your work, so Prune kept it."
         case .tool(let message): message
         }
     }

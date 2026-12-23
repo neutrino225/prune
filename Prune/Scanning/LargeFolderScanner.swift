@@ -23,7 +23,7 @@ struct LargeFolderScanner: ItemScanner {
                 id: "large:\(url.path)", category: category, title: url.lastPathComponent,
                 subtitle: context.abbreviate(url), path: url, size: size, modified: usage[url]?.newest,
                 risk: .review, status: "View only",
-                reason: "Sweep can’t tell what’s safe to remove here, so it leaves this folder alone.",
+                reason: "Prune can’t tell what’s safe to remove here, so it leaves this folder alone.",
                 cost: "Open it in Finder and decide what you still need.", action: nil)
         }
         return ScanResult(

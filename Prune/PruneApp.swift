@@ -1,16 +1,16 @@
 import SwiftUI
 
 @main
-struct SweepApp: App {
+struct PruneApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("Sweep", id: "main") {
+        Window("Prune", id: "main") {
             RootView(model: model)
         }
         .defaultSize(width: 1100, height: 700)
         .commands {
-            SweepCommands(model: model)
+            PruneCommands(model: model)
         }
 
         Settings {
@@ -20,7 +20,7 @@ struct SweepApp: App {
 }
 
 /// Menu bar mirrors of the toolbar and context-menu actions.
-struct SweepCommands: Commands {
+struct PruneCommands: Commands {
     let model: AppModel
 
     var body: some Commands {

@@ -31,7 +31,7 @@ struct SettingsView: View {
                 }
                 Toggle("Move folders to the Trash instead of deleting", isOn: $settings.moveToTrash)
             }
-            Section("What Sweep looks for") {
+            Section("What Prune looks for") {
                 ForEach(ItemCategory.allCases) { category in
                     Toggle(category.title, isOn: Binding(
                         get: { !settings.disabledCategories.contains(category) },

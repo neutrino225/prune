@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Sweep
+@testable import Prune
 
 struct DependencyScannerTests {
     private let old = Date.now.addingTimeInterval(-90 * 86_400)

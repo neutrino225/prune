@@ -37,7 +37,7 @@ if let gradient = CGGradient(colorsSpace: space, colors: [inkLight, ink] as CFAr
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 }
 
-// A raised white tile, matching Wipe's keycap.
+// A raised white tile, matching Keyhold's keycap.
 func roundedRect(_ rect: CGRect, radius: CGFloat, fill: CGColor) {
     context.addPath(CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil))
     context.setFillColor(fill)

@@ -5,7 +5,7 @@ struct AppCacheScanner: ItemScanner {
     private static let minimumSize: Int64 = 1_000_000
 
     static func isListed(_ name: String) -> Bool {
-        !name.hasPrefix("com.apple.") && name != "CloudKit" && name != "local.sweep.app"
+        !name.hasPrefix("com.apple.") && name != "CloudKit" && name != "local.prune.app"
     }
 
     func scan(_ context: ScanContext) async throws -> ScanResult {

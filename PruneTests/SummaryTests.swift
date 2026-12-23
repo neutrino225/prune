@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Sweep
+@testable import Prune
 
 struct SummaryTests {
     private let tree = URL(fileURLWithPath: "/h/wt")

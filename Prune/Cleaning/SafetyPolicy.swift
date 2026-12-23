@@ -6,11 +6,11 @@ enum SafetyViolation: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notAbsolute: "Sweep couldn’t read this location, so it left it alone."
-        case .outsideHome: "Sweep only removes things inside your home folder."
-        case .protectedFolder: "Sweep always leaves this folder alone."
-        case .symlink: "This is a shortcut to another place, so Sweep left it alone."
-        case .mainWorkingTree: "This is your main copy of a repository, so Sweep left it alone."
+        case .notAbsolute: "Prune couldn’t read this location, so it left it alone."
+        case .outsideHome: "Prune only removes things inside your home folder."
+        case .protectedFolder: "Prune always leaves this folder alone."
+        case .symlink: "This is a shortcut to another place, so Prune left it alone."
+        case .mainWorkingTree: "This is your main copy of a repository, so Prune left it alone."
         }
     }
 }

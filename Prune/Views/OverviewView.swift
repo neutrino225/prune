@@ -7,7 +7,7 @@ struct OverviewView: View {
         Group {
             if !model.hasScanned {
                 EmptyState(symbol: "sparkles", title: "Make some room",
-                           message: "Sweep looks for space your developer tools no longer need. "
+                           message: "Prune looks for space your developer tools no longer need. "
                                + "Scanning only reads, and you choose what goes.") {
                     PrimaryButton(title: "Scan My Mac") { model.scan() }
                 }

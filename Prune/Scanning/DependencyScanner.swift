@@ -126,7 +126,7 @@ struct DependencyScanner: ItemScanner {
             guard !unsure.isEmpty else { return untracked }
             let ignored = try await context.shell.run(
                 "git", ["-c", "core.quotePath=false", "-C", checkout.path, "check-ignore", "--"] + unsure.map(relative))
-            // A name git has to quote won't match here, which only means Sweep leaves it alone.
+            // A name git has to quote won't match here, which only means Prune leaves it alone.
             let ignoredPaths = Set(ignored.stdout.split(separator: "\n").map(String.init))
             return untracked.filter { !needsIgnore($0) || ignoredPaths.contains(relative($0)) }
         }

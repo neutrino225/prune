@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Sweep
+@testable import Prune
 
 struct DockerParserTests {
     /// Shape captured from `docker system df -v --format json`, trimmed.

@@ -1,5 +1,5 @@
 import Foundation
-@testable import Sweep
+@testable import Prune
 
 /// A throwaway "home" under the system temp directory. Tests touch nothing else.
 final class TempHome: Sendable {
@@ -7,7 +7,7 @@ final class TempHome: Sendable {
 
     init() throws {
         let base = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sweep-tests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("prune-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         url = URL(fileURLWithPath: SafetyPolicy.canonical(base), isDirectory: true)
     }

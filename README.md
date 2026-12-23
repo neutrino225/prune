@@ -1,4 +1,4 @@
-# Sweep
+# Prune
 
 A developer disk cleaner for macOS 26+: git worktrees, Docker, dependency folders and package caches.
 No third-party dependencies, not sandboxed, ad-hoc signed.
@@ -8,9 +8,9 @@ No third-party dependencies, not sandboxed, ad-hoc signed.
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodegen generate
-xcodebuild -project Sweep.xcodeproj -scheme Sweep -configuration Debug -derivedDataPath build build
-xcodebuild -project Sweep.xcodeproj -scheme Sweep -configuration Debug -derivedDataPath build test
-open build/Build/Products/Debug/Sweep.app
+xcodebuild -project Prune.xcodeproj -scheme Prune -configuration Debug -derivedDataPath build build
+xcodebuild -project Prune.xcodeproj -scheme Prune -configuration Debug -derivedDataPath build test
+open build/Build/Products/Debug/Prune.app
 ```
 
 `sh Tools/make_icons.sh` redraws the app icon.

@@ -20,8 +20,8 @@ enum ShellError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .toolNotFound(let tool): "Sweep couldn’t find \(tool) on this Mac."
-        case .timedOut(let tool): "\(tool) took too long, so Sweep stopped waiting."
+        case .toolNotFound(let tool): "Prune couldn’t find \(tool) on this Mac."
+        case .timedOut(let tool): "\(tool) took too long, so Prune stopped waiting."
         }
     }
 }
@@ -121,7 +121,7 @@ struct Shell: CommandRunning {
         try Task.checkCancellation()
         // Output goes to files so a chatty tool can never fill a pipe and deadlock.
         let scratch = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sweep-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("prune-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
         let outURL = scratch.appendingPathComponent("out")

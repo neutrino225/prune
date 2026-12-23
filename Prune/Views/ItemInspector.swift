@@ -21,7 +21,7 @@ struct ItemInspector: View {
                     Text(item.cost)
                 }
                 if let action = item.action {
-                    Section("What Sweep runs") {
+                    Section("What Prune runs") {
                         Text(action.preview(forced: item.risk == .hasWork))
                             .font(.callout.monospaced())
                             .textSelection(.enabled)

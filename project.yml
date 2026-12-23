@@ -1,6 +1,6 @@
-name: Sweep
+name: Prune
 options:
-  bundleIdPrefix: local.sweep
+  bundleIdPrefix: local.prune
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
@@ -15,33 +15,33 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
-  Sweep:
+  Prune:
     type: application
     platform: macOS
-    sources: [Sweep]
+    sources: [Prune]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: local.sweep.app
+        PRODUCT_BUNDLE_IDENTIFIER: local.prune.app
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Sweep
+        INFOPLIST_KEY_CFBundleDisplayName: Prune
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-  SweepTests:
+  PruneTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [SweepTests]
+    sources: [PruneTests]
     dependencies:
-      - target: Sweep
+      - target: Prune
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: local.sweep.tests
+        PRODUCT_BUNDLE_IDENTIFIER: local.prune.tests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Sweep:
+  Prune:
     build:
       targets:
-        Sweep: all
-        SweepTests: [test]
+        Prune: all
+        PruneTests: [test]
     test:
-      targets: [SweepTests]
+      targets: [PruneTests]

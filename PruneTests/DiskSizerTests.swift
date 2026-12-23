@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Sweep
+@testable import Prune
 
 struct DiskSizerTests {
     @Test func countsAllocatedBytesIncludingHiddenFiles() throws {

@@ -34,7 +34,7 @@ struct CategoryTableView: View {
                 table
             } else if model.searchText.isEmpty {
                 EmptyState(symbol: "checkmark", title: "All tidy here",
-                           message: "Sweep found nothing to remove in \(category.title).")
+                           message: "Prune found nothing to remove in \(category.title).")
             } else {
                 EmptyState(symbol: "magnifyingglass", title: "No matches",
                            message: "Nothing matches “\(model.searchText)”. Try another word.")

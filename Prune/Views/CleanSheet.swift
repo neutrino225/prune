@@ -50,7 +50,7 @@ struct CleanSheet: View {
                     } header: {
                         HStack(spacing: 6) {
                             RiskDot(risk: .hasWork)
-                            Text(includeHasWork ? "Your work · will be deleted" : "Your work · Sweep keeps these unless you add them")
+                            Text(includeHasWork ? "Your work · will be deleted" : "Your work · Prune keeps these unless you add them")
                         }
                         .foregroundStyle(.primary)
                     }

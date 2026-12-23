@@ -11,7 +11,7 @@ struct PackageCacheScanner: ItemScanner {
         var cost = "Packages download again the next time a project needs them."
         /// Without its tool the folder can still be emptied.
         var canDeleteWithoutTool = true
-        /// `false` for folders Sweep merely found in `~/.cache`. Those can hold
+        /// `false` for folders Prune merely found in `~/.cache`. Those can hold
         /// large downloads (models, datasets), so they are never pre-selected.
         var isRecognised = true
     }
@@ -65,7 +65,7 @@ struct PackageCacheScanner: ItemScanner {
             }
             var reason = cache.isRecognised
                 ? "Saved downloads that your tools can fetch again."
-                : "Sweep doesn’t recognise this cache, so have a look before removing it."
+                : "Prune doesn’t recognise this cache, so have a look before removing it."
             do {
                 try context.policy.validate(url)
             } catch {
