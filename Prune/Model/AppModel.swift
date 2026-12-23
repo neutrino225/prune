@@ -177,6 +177,13 @@ final class AppModel {
 
     // MARK: - Scanning
 
+    /// One scanner's answer. The category travels by name: optimized builds lost it when it
+    /// travelled as an enum beside the result, and filed every answer under the first category.
+    private struct ScanOutcome: Sendable {
+        let category: String
+        let result: Result<ScanResult, any Error>
+    }
+
     static func scanner(for category: ItemCategory) -> any ItemScanner {
         switch category {
         case .worktrees: WorktreeScanner()
@@ -221,19 +228,20 @@ final class AppModel {
         scanTask = Task { [cleaner] in
             await cleaner.update(policy: context.policy)
             for category in targets { await cleaner.register([], for: category) }
-            await withTaskGroup(of: (ItemCategory, Result<ScanResult, any Error>).self) { group in
+            await withTaskGroup(of: ScanOutcome.self) { group in
                 for category in targets {
                     let scanner = Self.scanner(for: category)
                     group.addTask {
                         do {
-                            return (category, .success(try await scanner.scan(context)))
+                            return ScanOutcome(category: category.rawValue, result: .success(try await scanner.scan(context)))
                         } catch {
-                            return (category, .failure(error))
+                            return ScanOutcome(category: category.rawValue, result: .failure(error))
                         }
                     }
                 }
-                for await (category, result) in group {
-                    guard current == generation else { continue }
+                for await outcome in group {
+                    guard current == generation, let category = ItemCategory(rawValue: outcome.category) else { continue }
+                    let result = outcome.result
                     if case .success(let scan) = result {
                         await cleaner.register(scan.items, for: category)
                         guard current == generation else { continue }

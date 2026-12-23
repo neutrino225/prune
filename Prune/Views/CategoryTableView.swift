@@ -188,6 +188,7 @@ struct CategoryTableView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(isOn ? Color.ink : Color.ink.opacity(0.08), in: Capsule())
+            .hoverHighlight(Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

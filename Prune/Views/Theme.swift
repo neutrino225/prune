@@ -55,39 +55,73 @@ struct RiskDot: View {
     }
 }
 
-/// A solid ink button: the one primary action of a screen or sheet.
-struct SolidButtonStyle: ButtonStyle {
+/// How a button's fill responds: resting, under the pointer, and pressed.
+private struct ButtonFace: View {
+    enum Kind { case solid, quiet, outline }
+    let kind: Kind
+    let configuration: ButtonStyleConfiguration
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
 
-    func makeBody(configuration: Configuration) -> some View {
+    private var fill: Double {
+        let pressed = configuration.isPressed
+        let hovered = isHovered && isEnabled
+        switch kind {
+        case .solid: return pressed ? 0.72 : hovered ? 0.86 : 1
+        case .quiet: return pressed ? 0.22 : hovered ? 0.16 : 0.1
+        case .outline: return pressed ? 0.16 : hovered ? 0.08 : 0
+        }
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         configuration.label
-            .fontWeight(.semibold)
-            .foregroundStyle(Color.onInk)
+            .fontWeight(kind == .quiet ? .medium : .semibold)
+            .foregroundStyle(kind == .solid ? Color.onInk : Color.ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Color.ink.opacity(configuration.isPressed ? 0.75 : 1),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(Color.ink.opacity(fill), in: shape)
+            .overlay { if kind == .outline { shape.strokeBorder(Color.ink, lineWidth: 1.5) } }
             .opacity(isEnabled ? 1 : 0.4)
             .pressFeel(configuration.isPressed)
             .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: isHovered)
+    }
+}
+
+/// A solid ink button: the one primary action of a screen or sheet.
+struct SolidButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ButtonFace(kind: .solid, configuration: configuration)
     }
 }
 
 /// A soft filled button for everything that isn't the one primary action.
 struct QuietButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .fontWeight(.medium)
-            .foregroundStyle(Color.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.ink.opacity(configuration.isPressed ? 0.2 : 0.1),
-                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
-            .pressFeel(configuration.isPressed)
-            .contentShape(Rectangle())
+        ButtonFace(kind: .quiet, configuration: configuration)
+    }
+}
+
+/// An outlined button, for the destructive action that must never look like the default.
+struct OutlineButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ButtonFace(kind: .outline, configuration: configuration)
+    }
+}
+
+/// Lightens a plain control while the pointer is over it.
+private struct HoverHighlight<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(Color.ink.opacity(isHovered && isEnabled ? 0.07 : 0), in: shape)
+            .onHover { isHovered = $0 }
+            .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 }
 
@@ -107,28 +141,13 @@ extension View {
         modifier(Motion(animation: animation, value: value))
     }
 
+    func hoverHighlight(_ shape: some Shape = RoundedRectangle(cornerRadius: 6, style: .continuous)) -> some View {
+        modifier(HoverHighlight(shape: shape))
+    }
+
     /// A button sinks slightly the instant it is pressed.
     func pressFeel(_ isPressed: Bool) -> some View {
         scaleEffect(isPressed ? 0.97 : 1).animation(.snappy(duration: 0.15), value: isPressed)
-    }
-}
-
-/// An outlined button, for the destructive action that must never look like the default.
-struct OutlineButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        configuration.label
-            .fontWeight(.semibold)
-            .foregroundStyle(Color.ink)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.ink.opacity(configuration.isPressed ? 0.1 : 0), in: shape)
-            .overlay(shape.strokeBorder(Color.ink, lineWidth: 1.5))
-            .opacity(isEnabled ? 1 : 0.4)
-            .pressFeel(configuration.isPressed)
-            .contentShape(Rectangle())
     }
 }
 

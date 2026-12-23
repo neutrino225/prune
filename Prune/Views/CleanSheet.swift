@@ -35,7 +35,7 @@ struct CleanSheet: View {
             }
             .frame(maxHeight: 400)
             .padding(.horizontal, Space.card)
-            .padding(.vertical, Space.small)
+            .padding(.vertical, Space.tight)
             .background(Color.wash, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             if !plan.hasWork.isEmpty {
@@ -62,17 +62,22 @@ struct CleanSheet: View {
 
     private func items(_ plan: CleanConfirmation) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            // With nothing but ordinary items the title already says it all, so no heading.
             if !plan.regular.isEmpty {
-                header(.safe, "Will be deleted", trailing: plan.regular.dedupedSize.byteText)
-                ForEach(plan.regular) { item in
-                    row(item, detail: "\(item.category.title) · \(item.subtitle). \(item.cost)")
+                if !plan.hasWork.isEmpty {
+                    header(.safe, "Will be deleted", trailing: plan.regular.dedupedSize.byteText)
+                }
+                ForEach(Array(plan.regular.enumerated()), id: \.element.id) { index, item in
+                    row(item, place: "\(item.category.title) · \(item.subtitle)", note: item.cost,
+                        divided: index > 0 || !plan.hasWork.isEmpty)
                 }
             }
             if !plan.hasWork.isEmpty {
                 header(.hasWork, includeHasWork ? "Your work, will be deleted" : "Your work, kept unless you add it",
                        trailing: plan.hasWork.dedupedSize.byteText)
+                    .padding(.top, plan.regular.isEmpty ? 0 : Space.small)
                 ForEach(plan.hasWork) { item in
-                    row(item, detail: "\(item.subtitle) · \(item.reason)")
+                    row(item, place: "\(item.category.title) · \(item.subtitle)", note: item.reason, divided: true)
                 }
             }
         }
@@ -91,21 +96,37 @@ struct CleanSheet: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ item: Item, detail: String) -> some View {
+    /// Icon, then name over where it is over what removing it costs, with the size opposite the name.
+    private func row(_ item: Item, place: String, note: String, divided: Bool) -> some View {
         VStack(spacing: 0) {
-            Rectangle().fill(Color.hairline).frame(height: 1)
+            if divided { Rectangle().fill(Color.hairline).frame(height: 1) }
             HStack(alignment: .top, spacing: Space.medium) {
+                Image(systemName: item.category.symbol)
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 32, height: 32)
+                    .background(Color.ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                    Text(detail)
+                    HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                        Text(item.title).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        Text(item.size.byteText).fontWeight(.semibold).monospacedDigit()
+                    }
+                    Text(place)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if !note.isEmpty {
+                        Text(note)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
                 }
-                Spacer(minLength: 0)
-                Text(item.size.byteText).monospacedDigit().foregroundStyle(.secondary)
             }
-            .padding(.vertical, Space.small)
+            .padding(.vertical, Space.medium)
         }
         .help(item.path?.path ?? item.title)
         .accessibilityElement(children: .combine)

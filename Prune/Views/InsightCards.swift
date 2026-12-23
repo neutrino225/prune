@@ -33,11 +33,12 @@ struct CardPair<First: View, Second: View>: View {
     @ViewBuilder var second: Second
 
     /// Charts have no natural width, so the pair measures the space itself.
-    @State private var width: CGFloat = 800
+    /// Only the answer is kept, so resizing redraws the cards when it flips and not on every frame.
+    @State private var isWide = true
 
     var body: some View {
         Group {
-            if width >= 656 {
+            if isWide {
                 HStack(alignment: .top, spacing: 16) {
                     first
                     second
@@ -51,7 +52,7 @@ struct CardPair<First: View, Second: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 656 } action: { isWide = $0 }
     }
 }
 
@@ -455,7 +456,10 @@ struct HistorySheet: View {
                         Text((clean.freed + clean.trashed).byteText).monospacedDigit().fontWeight(.semibold)
                     }
                     .padding(.vertical, Space.small)
+                    .padding(.horizontal, Space.small)
                     .contentShape(Rectangle())
+                    .hoverHighlight()
+                    .padding(.horizontal, -Space.small)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(open.contains(clean.id) ? "Hides the items" : "Shows the items")
