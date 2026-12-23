@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// How cautious to be about removing an item. Ordered from least to most.
-enum Risk: Int, Sendable, Comparable {
+enum Risk: Int, Sendable, Comparable, Codable {
     /// Regenerable or provably merged. Pre-ticked.
     case safe
     /// Probably fine but has a cost, or is recent. Not pre-ticked.

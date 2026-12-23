@@ -47,7 +47,28 @@ struct OverviewView: View {
                  : "\(safe.byteText) is safe to remove now. Look through the rest when you like.")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+            if !model.isScanning, let memory {
+                Text(memory)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+            }
         }
+    }
+
+    /// When these results were gathered, and what Prune has freed so far.
+    private var memory: String? {
+        var parts: [String] = []
+        if let scannedAt = model.scannedAt {
+            let age = Date.now.timeIntervalSince(scannedAt)
+            parts.append(age < 90 ? "Scanned just now"
+                : "Scanned \(scannedAt.formatted(.relative(presentation: .named)))")
+        }
+        let cleans = model.history.cleans.count
+        if cleans > 0 {
+            parts.append("\(model.history.totalFreed.byteText) freed with Prune over \(cleans) \(cleans == 1 ? "clean-up" : "clean-ups")")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var categories: some View {

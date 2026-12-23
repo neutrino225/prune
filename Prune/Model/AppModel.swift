@@ -49,6 +49,9 @@ final class AppModel {
     private(set) var isScanning = false
     private(set) var disk: DiskSpace?
     private(set) var cleanRun: CleanRun?
+    /// When the results on screen were gathered; they may come from an earlier launch.
+    private(set) var scannedAt: Date?
+    private(set) var history = History()
 
     var sidebar: SidebarSelection? = .overview { didSet { if sidebar != oldValue { highlighted = [] } } }
     /// Selected (highlighted) table rows, which drive the inspector and context menu.
@@ -60,16 +63,65 @@ final class AppModel {
     @ObservationIgnored private let home: URL
     @ObservationIgnored private let shell: any CommandRunning
     @ObservationIgnored private let cleaner: Cleaner
+    @ObservationIgnored private let store: Store?
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
-    init(settings: AppSettings = AppSettings(), home: URL = FileManager.default.homeDirectoryForCurrentUser) {
+    init(
+        settings: AppSettings = AppSettings(), home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        store: Store? = .standard
+    ) {
+        self.store = store
         self.settings = settings
         self.home = home
         let shell = Shell(home: home)
         self.shell = shell
         self.cleaner = Cleaner(policy: SafetyPolicy(home: home), shell: shell)
         refreshDisk()
+        restore()
+    }
+
+    // MARK: - Remembering
+
+    /// Shows the last scan's results straight away, minus anything that has since gone.
+    private func restore() {
+        guard let store else { return }
+        history = store.loadHistory()
+        guard let saved = store.loadScan() else { return }
+        for category in settings.enabledCategories {
+            guard let found = saved.items[category] else { continue }
+            let present = found.filter { item in item.path.map(FileProbe.exists) ?? true }
+            items[category] = present
+            notes[category] = saved.notes[category]
+            states[category] = .done
+            checked.formUnion(present.filter { $0.risk == .safe && $0.isRemovable }.map(\.id))
+        }
+        guard !states.isEmpty else { return }
+        scannedAt = saved.date
+        let policy = SafetyPolicy(home: home, protectedRoots: settings.scanRoots)
+        let restored = items
+        Task { [cleaner] in
+            await cleaner.update(policy: policy)
+            for (category, found) in restored { await cleaner.register(found, for: category) }
+        }
+    }
+
+    private func remember() {
+        guard let store, let scannedAt else { return }
+        let done = items.filter { states[$0.key] == .done }
+        store.save(SavedScan(date: scannedAt, items: done, notes: notes))
+    }
+
+    private func record(_ run: CleanRun) {
+        let removed = run.outcomes.filter(\.succeeded)
+        guard !removed.isEmpty else { return }
+        history.cleans.append(CleanRecord(
+            date: .now, freed: run.freed, trashed: run.trashed,
+            entries: removed.map {
+                .init(title: $0.item.title, subtitle: $0.item.subtitle, category: $0.item.category, freed: $0.freed)
+            },
+            kept: run.failures.count))
+        store?.save(history)
     }
 
     // MARK: - Derived
@@ -181,6 +233,13 @@ final class AppModel {
             if current == generation {
                 isScanning = false
                 refreshDisk()
+                // A partial scan refreshes some categories; the rest keep their earlier date.
+                if categories == nil || scannedAt == nil { scannedAt = .now }
+                if categories == nil, let free = disk?.free {
+                    history.samples = Array((history.samples + [SpaceSample(date: .now, free: free)]).suffix(400))
+                    store?.save(history)
+                }
+                remember()
             }
         }
     }
@@ -248,6 +307,8 @@ final class AppModel {
             let local: Set<ItemCategory> = [.worktrees, .dependencies]
             let removed = outcomes.filter(\.succeeded).map(\.item).filter { local.contains($0.category) }
             for category in local { await forget(removed, in: category) }
+            if let cleanRun { record(cleanRun) }
+            remember()
             let rescan = affected.subtracting(local)
             if rescan.isEmpty {
                 refreshDisk()

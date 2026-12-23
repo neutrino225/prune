@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the cleaner does to remove an item.
-enum CleanAction: Sendable, Hashable {
+enum CleanAction: Sendable, Hashable, Codable {
     /// Remove everything inside a folder, keeping the folder.
     case deleteContents(URL)
     /// Remove a file or folder.
@@ -23,7 +23,7 @@ enum CleanAction: Sendable, Hashable {
 }
 
 /// One row in a category table. Produced only by scanners.
-struct Item: Identifiable, Sendable, Hashable {
+struct Item: Identifiable, Sendable, Hashable, Codable {
     let id: String
     let category: ItemCategory
     var title: String
