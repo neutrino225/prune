@@ -20,10 +20,38 @@ private struct InsightCard<Content: View, Actions: View>: View {
             }
             content
             Spacer(minLength: 0)
-            HStack(spacing: 8) { actions }
+            HStack(spacing: 8) { actions }.buttonStyle(QuietButtonStyle())
         }
-        .frame(maxWidth: .infinity, minHeight: 250, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
+    }
+}
+
+/// Two cards side by side at the same height, or stacked when the window is narrow.
+struct CardPair<First: View, Second: View>: View {
+    @ViewBuilder var first: First
+    @ViewBuilder var second: Second
+
+    /// Charts have no natural width, so the pair measures the space itself.
+    @State private var width: CGFloat = 800
+
+    var body: some View {
+        Group {
+            if width >= 656 {
+                HStack(alignment: .top, spacing: 16) {
+                    first
+                    second
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(spacing: 16) {
+                    first
+                    second
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
@@ -34,6 +62,8 @@ private struct SplitBarRow: View {
     let bytes: Int64
     let safeBytes: Int64
     let largest: Int64
+    /// Bars grow in from nothing when the card first appears.
+    @State private var shown = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -44,17 +74,21 @@ private struct SplitBarRow: View {
                 Text(bytes.byteText).monospacedDigit()
             }
             GeometryReader { proxy in
-                let scale = proxy.size.width / CGFloat(max(largest, 1))
+                let scale = shown ? proxy.size.width / CGFloat(max(largest, 1)) : 0
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.wash)
-                    Capsule().fill(Color.ink.opacity(0.35)).frame(width: max(CGFloat(bytes) * scale, 4))
+                    Capsule().fill(Color.ink.opacity(0.35)).frame(width: max(CGFloat(bytes) * scale, shown ? 4 : 0))
                     if safeBytes > 0 {
-                        Capsule().fill(Color.ink).frame(width: max(CGFloat(safeBytes) * scale, 4))
+                        Capsule().fill(Color.ink).frame(width: max(CGFloat(safeBytes) * scale, shown ? 4 : 0))
                     }
                 }
             }
             .frame(height: 7)
+            .motion(value: shown)
+            .motion(value: bytes)
         }
+        .onAppear { shown = true }
+        .help("\(safeBytes.byteText) safe to remove, \(max(bytes - safeBytes, 0).byteText) to look at first")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(detail), \(bytes.byteText), of which \(safeBytes.byteText) is safe to remove")
     }
@@ -89,27 +123,60 @@ struct SummaryTiles: View {
         let removable = model.allItems.filter(\.isRemovable)
         let safe = removable.filter { $0.risk == .safe }
         let rest = removable.filter { $0.risk != .safe }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 16, alignment: .top)], spacing: 16) {
-            tile(risk: .safe, title: "Safe to remove", bytes: safe.dedupedSize,
-                 note: "\(safe.count) \(safe.count == 1 ? "item" : "items"), ready when you are") {
-                Button("Free Up \(model.checkedSize.byteText)…") { model.requestClean() }
-                    .buttonStyle(SolidButtonStyle())
-                    .disabled(!model.canClean)
+        // Safe to remove leads; the other two sit beside it, smaller.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) {
+                safeTile(safe).frame(minWidth: 280)
+                VStack(spacing: 16) { reviewTile(safe: safe, rest: rest); historyTile }.frame(width: 300)
             }
-            tile(risk: .review, title: "Worth a look", bytes: max(model.reclaimable - safe.dedupedSize, 0),
-                 note: "\(rest.count) \(rest.count == 1 ? "item needs" : "items need") a glance first") {
-                Button("Review Items") { model.sidebar = .category(largestCategory(of: rest)) }
-                    .disabled(rest.isEmpty)
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 16) { safeTile(safe); reviewTile(safe: safe, rest: rest); historyTile }
+        }
+        .buttonStyle(QuietButtonStyle())
+    }
+
+    private func safeTile(_ safe: [Item]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                RiskDot(risk: .safe)
+                Text("Safe to remove").font(.sectionHeadline)
             }
-            tile(risk: nil, title: "Freed with Prune", bytes: model.history.totalFreed, note: historyNote) {
-                Button("See History", action: showHistory).disabled(model.history.cleans.isEmpty)
-            }
+            Text(safe.dedupedSize.byteText)
+                .font(.system(size: 46, weight: .bold))
+                .tracking(-1)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .motion(value: safe.dedupedSize)
+            Text(safe.isEmpty
+                 ? "Nothing is safe to remove without a look first."
+                 : "\(safe.count) \(safe.count == 1 ? "item" : "items") nothing depends on. They come back on their own if needed.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(model.checked.isEmpty ? "Free Up Space…" : "Free Up \(model.checkedSize.byteText)…") { model.requestClean() }
+                .buttonStyle(SolidButtonStyle())
+                .disabled(!model.canClean)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .card()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func reviewTile(safe: [Item], rest: [Item]) -> some View {
+        sideTile(risk: .review, title: "Worth a look", bytes: max(model.reclaimable - safe.dedupedSize, 0),
+                 note: "\(rest.count) \(rest.count == 1 ? "item" : "items")") {
+            Button("Review") { model.sidebar = .category(largestCategory(of: rest)) }.disabled(rest.isEmpty)
+        }
+    }
+
+    private var historyTile: some View {
+        sideTile(risk: nil, title: "Freed with Prune", bytes: model.history.totalFreed, note: historyNote) {
+            Button("History", action: showHistory).disabled(model.history.cleans.isEmpty)
         }
     }
 
     private var historyNote: String {
         let cleans = model.history.cleans
-        guard let last = cleans.last else { return "Nothing yet. Your clean-ups will add up here." }
+        guard let last = cleans.last else { return "Nothing yet" }
         return "\(cleans.count) \(cleans.count == 1 ? "clean-up" : "clean-ups"), the last "
             + last.date.formatted(.relative(presentation: .named))
     }
@@ -119,23 +186,26 @@ struct SummaryTiles: View {
             .max { $0.value.dedupedSize < $1.value.dedupedSize }?.key ?? .worktrees
     }
 
-    private func tile(
+    private func sideTile(
         risk: Risk?, title: String, bytes: Int64, note: String, @ViewBuilder action: () -> some View
     ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                if let risk { RiskDot(risk: risk) }
-                Text(title).font(.sectionHeadline)
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    if let risk { RiskDot(risk: risk) }
+                    Text(title).font(.sectionHeadline)
+                }
+                Text(bytes.byteText)
+                    .font(.system(.title2, weight: .bold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .motion(value: bytes)
+                Text(note).font(.callout).foregroundStyle(.secondary).lineLimit(2)
             }
-            Text(bytes.byteText)
-                .font(.system(.title, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
             action()
         }
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .accessibilityElement(children: .contain)
     }
@@ -187,6 +257,8 @@ struct AgentsCard: View {
 struct TrendCard: View {
     let model: AppModel
     let showHistory: () -> Void
+    /// The day under the pointer.
+    @State private var hovered: Date?
 
     var body: some View {
         let samples = model.history.samples.filter { Date.now.timeIntervalSince($0.date) <= 30 * 86_400 }
@@ -208,12 +280,25 @@ struct TrendCard: View {
                             .foregroundStyle(Color.ink)
                             .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round))
                     }
+                    if let hovered, let near = samples.min(by: {
+                        abs($0.date.timeIntervalSince(hovered)) < abs($1.date.timeIntervalSince(hovered))
+                    }) {
+                        PointMark(x: .value("Day", near.date), y: .value("Free", gigabytes(near.free)))
+                            .foregroundStyle(Color.ink)
+                            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                                Text("\(near.free.byteText) free, \(near.date.formatted(.dateTime.day().month(.abbreviated)))")
+                                    .font(.caption).monospacedDigit()
+                                    .padding(.horizontal, 6).padding(.vertical, 3)
+                                    .background(Color.onInk, in: RoundedRectangle(cornerRadius: 5))
+                            }
+                    }
                     ForEach(model.history.cleans.filter { Date.now.timeIntervalSince($0.date) <= 30 * 86_400 }) { clean in
                         RuleMark(x: .value("Clean-up", clean.date))
                             .foregroundStyle(Color.ink.opacity(0.35))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     }
                 }
+                .chartXSelection(value: $hovered)
                 .chartYScale(domain: domain(samples))
                 .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine().foregroundStyle(Color.hairline)

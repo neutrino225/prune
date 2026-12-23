@@ -30,13 +30,16 @@ struct OverviewView: View {
                     CapacityBar(disk: disk, shares: model.shares)
                 }
                 SummaryTiles(model: model) { showHistory = true }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 330), spacing: 16, alignment: .top)], spacing: 16) {
+                CardPair {
                     AgentsCard(model: model)
-                    TrendCard(model: model) { showHistory = true }
-                    AgeCard(model: model)
+                } second: {
                     ProjectsCard(model: model)
                 }
-                RecommendedSection(model: model)
+                CardPair {
+                    AgeCard(model: model)
+                } second: {
+                    TrendCard(model: model) { showHistory = true }
+                }
                 categories
             }
             .padding(28)
@@ -50,8 +53,10 @@ struct OverviewView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(model.reclaimable > 0 ? "Free up to \(model.reclaimable.byteText)" : "Looking around")
                 .font(.displayTitle)
+                .tracking(-0.5)
                 .monospacedDigit()
                 .contentTransition(.numericText())
+                .motion(value: model.reclaimable)
                 .accessibilityAddTraits(.isHeader)
             Text(model.isScanning
                  ? "Still scanning. You can look through results as they arrive."
@@ -141,6 +146,7 @@ private struct CategoryRow: View {
                 Text("Not scanned yet").foregroundStyle(.secondary)
             }
             Button("View") { model.sidebar = .category(category) }
+                .buttonStyle(QuietButtonStyle())
                 .accessibilityLabel("View \(category.title)")
         }
         .padding(.vertical, 8)

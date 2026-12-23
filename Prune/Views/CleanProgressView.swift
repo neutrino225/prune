@@ -3,6 +3,7 @@ import SwiftUI
 struct CleanProgressView: View {
     let run: CleanRun
     let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -13,7 +14,7 @@ struct CleanProgressView: View {
                     Capsule().fill(Color.wash)
                     Capsule().fill(Color.ink)
                         .frame(width: max(proxy.size.width * fraction, 6))
-                        .animation(.easeOut(duration: 0.3), value: run.outcomes.count)
+                        .motion(.smooth(duration: 0.3), value: run.outcomes.count)
                 }
                 .frame(height: 6)
                 .accessibilityElement()
@@ -34,6 +35,8 @@ struct CleanProgressView: View {
             }
         }
         .padding(20)
+        // A tap on the trackpad as the last item goes.
+        .sensoryFeedback(.success, trigger: run.finished) { _, finished in finished }
     }
 
     // MARK: - Header
@@ -47,7 +50,7 @@ struct CleanProgressView: View {
                 .font(.displayTitle)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.default, value: run.outcomes.count)
+                .motion(.default, value: run.outcomes.count)
                 .accessibilityAddTraits(.isHeader)
             Text(detail)
                 .font(.callout)
@@ -91,7 +94,7 @@ struct CleanProgressView: View {
             .card()
             .onChange(of: run.current?.id) { _, id in
                 guard let id else { return }
-                withAnimation { proxy.scrollTo(id, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }

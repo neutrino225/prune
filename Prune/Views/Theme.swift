@@ -52,7 +52,48 @@ struct SolidButtonStyle: ButtonStyle {
             .background(Color.ink.opacity(configuration.isPressed ? 0.75 : 1),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .opacity(isEnabled ? 1 : 0.4)
+            .pressFeel(configuration.isPressed)
             .contentShape(Rectangle())
+    }
+}
+
+/// A soft filled button for everything that isn't the one primary action.
+struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(.medium)
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Color.ink.opacity(configuration.isPressed ? 0.2 : 0.1),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .pressFeel(configuration.isPressed)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Animates a change unless the user has asked for less motion.
+private struct Motion<Value: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let animation: Animation
+    let value: Value
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+extension View {
+    func motion<Value: Equatable>(_ animation: Animation = .smooth(duration: 0.45), value: Value) -> some View {
+        modifier(Motion(animation: animation, value: value))
+    }
+
+    /// A button sinks slightly the instant it is pressed.
+    func pressFeel(_ isPressed: Bool) -> some View {
+        scaleEffect(isPressed ? 0.97 : 1).animation(.snappy(duration: 0.15), value: isPressed)
     }
 }
 
@@ -70,6 +111,7 @@ struct OutlineButtonStyle: ButtonStyle {
             .background(Color.ink.opacity(configuration.isPressed ? 0.1 : 0), in: shape)
             .overlay(shape.strokeBorder(Color.ink, lineWidth: 1.5))
             .opacity(isEnabled ? 1 : 0.4)
+            .pressFeel(configuration.isPressed)
             .contentShape(Rectangle())
     }
 }
