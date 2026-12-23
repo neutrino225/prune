@@ -4,96 +4,61 @@
 
 <h1 align="center">Prune</h1>
 
-<p align="center">Clear out what your developer tools left behind.</p>
+<p align="center"><strong>Get back the disk space your developer tools left behind.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/neutrino225/prune/releases/latest"><strong>Download for Mac</strong></a>
+  &nbsp;·&nbsp; macOS 26 or later &nbsp;·&nbsp; Apple silicon and Intel
+</p>
 
 <p align="center">
   <a href="https://github.com/neutrino225/prune/actions/workflows/ci.yml"><img src="https://github.com/neutrino225/prune/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 </p>
 
-A developer disk cleaner for macOS 26+: git worktrees, Docker, dependency folders and package caches.
-No third-party dependencies, not sandboxed, ad-hoc signed.
+Old git worktrees, forgotten `node_modules`, Rust `target` folders, Docker leftovers, package caches.
+They pile up quietly until your Mac is full. Prune finds them, tells you which are safe to remove, and
+clears them in one go.
 
-## Build, test, run
+## What it finds
 
-```sh
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-xcodegen generate
-xcodebuild -project Prune.xcodeproj -scheme Prune -configuration Debug -derivedDataPath build build
-xcodebuild -project Prune.xcodeproj -scheme Prune -configuration Debug -derivedDataPath build test
-open build/Build/Products/Debug/Prune.app
-```
-
-`sh Tools/make_icons.sh` redraws the app icon from `docs/brand/icon.svg`. The logo, colours and voice
-are described in [docs/BRAND.md](docs/BRAND.md).
-
-Every push to `main` and every pull request is built and tested by GitHub Actions; the built app is
-attached to each run as a download.
-
-Scanning only reads. Removal happens after you select items and confirm.
-
-- **Safe** items start selected. **Review** items do not.
-- **Has work** items do not start selected, and the confirmation sheet asks about them separately.
-
-## What each category removes, and how
-
-"Delete" means permanent removal, or Move to Trash if that Settings switch is on. Tool commands always
-remove for good.
-
-### Git Worktrees
-Linked worktrees of repos in the scan folders, plus those under `~/.cursor/worktrees`,
-`~/.codex/worktrees`, `<repo>/.claude/worktrees` and `<repo>/.worktrees`. Main checkouts are never listed.
-
-| Item | Command |
+| | |
 |---|---|
-| Worktree | `git -C <repo> worktree remove -- <path>` |
-| Confirmed Has-work worktree | the same with `--force` |
-| Folder Git no longer tracks (Has work) | delete the folder |
+| **Git worktrees** | Linked worktrees you've finished with, including the ones coding agents create. Your branches and commits always stay. |
+| **Dependencies** | `node_modules`, `.next`, `target`, `.venv`, `Pods` and build output in projects you haven't touched lately. |
+| **Docker** | Stopped containers, unused images and build cache. |
+| **Package caches** | npm, pnpm, Bun, Yarn, Homebrew, Cargo, pip, uv, Gradle, CocoaPods and Playwright. |
+| **Xcode** | DerivedData, old device support files, simulator caches and archives. |
+| **App caches** | Caches and logs other apps have left in your Library. |
+| **Large folders** | A read-only view of what else is taking space. |
 
-Branches stay. Ignored files (`node_modules`, build output, `.env`) go with the folder. Worktrees whose
-`.env*` files differ from the main checkout are marked Review. Locked worktrees are view only.
+## Built to be trusted with your work
 
-### Docker
-| Item | Command |
-|---|---|
-| Stopped container | `docker container rm <id>` |
-| Dangling or unused image | `docker image rm <tag or id>` |
-| Unused volume (Has work) | `docker volume rm <name>` |
-| Build cache | `docker builder prune -f` |
+- **Scanning only reads.** Nothing is removed until you choose items and confirm.
+- **Every item says how safe it is.** *Safe* items are pre-selected. *Review* items are not. Anything
+  that *Has work* in it, such as uncommitted changes or unpushed commits, is kept unless you ask for it by name.
+- **It knows git.** A worktree is only called safe when its branch is merged or pushed and nothing is uncommitted.
+- **It uses each tool's own clean-up command** where one exists, such as `git worktree remove` and `docker image rm`.
+- **Hard limits.** Prune never touches anything outside your home folder, your Documents or Desktop, a
+  repository's main checkout, or a symlink. No `sudo`, ever.
 
-### Dependencies
-`node_modules`, `.next`, `.turbo`, `dist`, `build`, `target` (beside `Cargo.toml`), `.venv`, `Pods`,
-`DerivedData` inside the scan folders. The folder is deleted. Folders containing git-tracked files are
-skipped; `dist` and `build` must also be git-ignored. Safe after 30 days (configurable) without a file change.
+The exact command behind every kind of item is listed in [What Prune removes, and how](docs/WHAT-PRUNE-REMOVES.md).
 
-### Package Caches (all Safe)
-| Item | Removal |
-|---|---|
-| npm (`~/.npm/_cacache`) | `npm cache clean --force`, else delete contents |
-| npx (`~/.npm/_npx`) | delete contents |
-| pnpm store (`~/Library/pnpm/store`) | `pnpm store prune` (view only without pnpm) |
-| Bun (`~/.bun/install/cache`) | delete contents |
-| Yarn (`~/Library/Caches/Yarn`) | `yarn cache clean`, else delete contents |
-| Homebrew (`~/Library/Caches/Homebrew`) | `brew cleanup -s --prune=all` (also old formula versions), else delete contents |
-| Cargo registry (`~/.cargo/registry`) | delete contents |
-| pip (`~/Library/Caches/pip`) | delete contents |
-| uv (`~/.cache/uv`) | `uv cache clean`, else delete contents |
-| Gradle, CocoaPods, Playwright | delete contents |
-| Every other folder in `~/.cache` | delete contents |
+## Fast
 
-### Xcode
-| Item | Removal |
-|---|---|
-| DerivedData, iOS DeviceSupport, CoreSimulator caches | delete contents |
-| Archives (Review) | always moved to the Trash |
-| Unavailable simulators | `xcrun simctl delete unavailable` |
+A full scan of a busy developer Mac, around 150 GB of worktrees and dependencies, takes about 20 seconds.
 
-### App Caches (Review, nothing selected for you)
-Delete the contents of a folder in `~/Library/Caches` or `~/Library/Logs` (over 1 MB; `com.apple.*` excluded).
+## Install
 
-### Large Folders
-Read-only. Removes nothing. `~/Library`, Documents, Desktop, Downloads and media folders are not read.
+1. Download `Prune.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Drag **Prune** into your Applications folder and open it.
+3. The first time, macOS will say it can't check the app, because Prune isn't notarised by Apple yet.
+   Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+4. Click **Scan My Mac**. By default Prune looks in `~/projects` and `~/personal_projects`; add your own
+   folders in Settings.
 
-## Safety rails
-The cleaner accepts only IDs registered by the latest scan, and re-checks each path at delete time: never
-`/`, the home folder, Documents, Desktop, `~/Library`, anything outside the home folder, a symlink, a scan
-folder or a repository's main working tree. Commands run through `Process` with argument arrays. No `sudo`.
+Prune has no account, no analytics and makes no network connections.
+
+## For developers
+
+Prune is a native SwiftUI app with no dependencies. Build steps and tests are in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); the brand guide is in [docs/BRAND.md](docs/BRAND.md).

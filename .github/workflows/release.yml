@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Test
+        run: >
+          xcodebuild -project Prune.xcodeproj -scheme Prune
+          -configuration Debug -derivedDataPath build test
+
+      - name: Build the release app
+        run: >
+          xcodebuild -project Prune.xcodeproj -scheme Prune
+          -configuration Release -derivedDataPath build build
+          MARKETING_VERSION="${GITHUB_REF_NAME#v}"
+
+      - name: Package the app
+        run: ditto -c -k --keepParent build/Build/Products/Release/Prune.app Prune.zip
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Prune.zip --title "Prune ${GITHUB_REF_NAME#v}" --generate-notes
