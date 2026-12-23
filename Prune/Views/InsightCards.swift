@@ -191,7 +191,8 @@ struct TrendCard: View {
     var body: some View {
         let samples = model.history.samples.filter { Date.now.timeIntervalSince($0.date) <= 30 * 86_400 }
         InsightCard(title: "Free space, last 30 days", takeaway: takeaway) {
-            if samples.count < 2 {
+            // A line needs scans on different days; minutes apart it is just noise.
+            if (samples.last?.date.timeIntervalSince(samples.first?.date ?? .now) ?? 0) < 86_400 {
                 VStack(spacing: 6) {
                     Image(systemName: "chart.xyaxis.line").font(.title2).foregroundStyle(.secondary)
                     Text("Prune notes your free space each time you scan. The chart fills in over the next few days.")
@@ -214,9 +215,13 @@ struct TrendCard: View {
                     }
                 }
                 .chartYScale(domain: domain(samples))
-                .chartYAxis { AxisMarks { value in
+                .chartYAxis { AxisMarks(values: .automatic(desiredCount: 4)) { value in
                     AxisGridLine().foregroundStyle(Color.hairline)
-                    AxisValueLabel { if let amount = value.as(Double.self) { Text("\(Int(amount)) GB") } }
+                    AxisValueLabel {
+                        if let amount = value.as(Double.self) {
+                            Text("\(amount.formatted(.number.precision(.fractionLength(0...1)))) GB")
+                        }
+                    }
                 } }
                 .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
