@@ -1,4 +1,14 @@
-# Prune
+<p align="center">
+  <img src="docs/brand/icon.png" width="128" height="128" alt="Prune icon">
+</p>
+
+<h1 align="center">Prune</h1>
+
+<p align="center">Clear out what your developer tools left behind.</p>
+
+<p align="center">
+  <a href="https://github.com/neutrino225/prune/actions/workflows/ci.yml"><img src="https://github.com/neutrino225/prune/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
 
 A developer disk cleaner for macOS 26+: git worktrees, Docker, dependency folders and package caches.
 No third-party dependencies, not sandboxed, ad-hoc signed.
@@ -13,7 +23,11 @@ xcodebuild -project Prune.xcodeproj -scheme Prune -configuration Debug -derivedD
 open build/Build/Products/Debug/Prune.app
 ```
 
-`sh Tools/make_icons.sh` redraws the app icon.
+`sh Tools/make_icons.sh` redraws the app icon from `docs/brand/icon.svg`. The logo, colours and voice
+are described in [docs/BRAND.md](docs/BRAND.md).
+
+Every push to `main` and every pull request is built and tested by GitHub Actions; the built app is
+attached to each run as a download.
 
 Scanning only reads. Removal happens after you select items and confirm.
 

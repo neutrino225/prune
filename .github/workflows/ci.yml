@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Test
+        run: >
+          xcodebuild -project Prune.xcodeproj -scheme Prune
+          -configuration Debug -derivedDataPath build test
+
+      - name: Build the release app
+        run: >
+          xcodebuild -project Prune.xcodeproj -scheme Prune
+          -configuration Release -derivedDataPath build build
+
+      - name: Package the app
+        run: ditto -c -k --keepParent build/Build/Products/Release/Prune.app Prune.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prune
+          path: Prune.zip
+          retention-days: 14
