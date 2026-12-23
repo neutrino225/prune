@@ -66,6 +66,7 @@ final class AppModel {
     @ObservationIgnored private let store: Store?
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var didScanOnLaunch = false
 
     init(
         settings: AppSettings = AppSettings(), home: URL = FileManager.default.homeDirectoryForCurrentUser,
@@ -187,7 +188,16 @@ final class AppModel {
         }
     }
 
-    func scan(_ categories: [ItemCategory]? = nil) {
+    /// Scans as soon as the app opens, unless the saved results are only minutes old.
+    /// Saved results stay on screen until fresh ones replace them.
+    func scanOnLaunch() {
+        guard !didScanOnLaunch, !isScanning else { return }
+        didScanOnLaunch = true
+        if let scannedAt, Date.now.timeIntervalSince(scannedAt) < 15 * 60 { return }
+        scan(keepingResults: true)
+    }
+
+    func scan(_ categories: [ItemCategory]? = nil, keepingResults: Bool = false) {
         guard !isCleaning else { return }
         let requested = categories ?? settings.enabledCategories
         // A scan that replaces an unfinished one takes over its unfinished categories.
@@ -199,7 +209,7 @@ final class AppModel {
         }
         isScanning = true
         for category in targets {
-            discard(category)
+            if !(keepingResults && items[category] != nil) { discard(category) }
             states[category] = .scanning
         }
         let context = ScanContext(
@@ -266,11 +276,16 @@ final class AppModel {
     private func apply(_ result: Result<ScanResult, any Error>, to category: ItemCategory) {
         switch result {
         case .success(let scan):
+            // Results kept on screen during a refresh may list things that are gone now.
+            let gone = Set((items[category] ?? []).map(\.id)).subtracting(scan.items.map(\.id))
+            checked.subtract(gone)
+            highlighted.subtract(gone)
             items[category] = scan.items
             notes[category] = scan.note
             checked.formUnion(scan.items.filter { $0.risk == .safe && $0.isRemovable }.map(\.id))
             states[category] = .done
         case .failure(let error):
+            discard(category)
             states[category] = .unavailable(
                 error as? ScanUnavailable ?? ScanUnavailable(kind: .failed, message: error.localizedDescription))
         }
