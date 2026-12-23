@@ -1,0 +1,120 @@
+import SwiftUI
+
+struct OverviewView: View {
+    let model: AppModel
+
+    var body: some View {
+        Group {
+            if !model.hasScanned {
+                EmptyState(symbol: "sparkles", title: "Make some room",
+                           message: "Sweep looks for space your developer tools no longer need. "
+                               + "Scanning only reads, and you choose what goes.") {
+                    PrimaryButton(title: "Scan My Mac") { model.scan() }
+                }
+            } else {
+                results
+            }
+        }
+        .navigationTitle("Overview")
+    }
+
+    private var results: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                header
+                if let disk = model.disk {
+                    CapacityBar(disk: disk, shares: model.shares)
+                }
+                RecommendedSection(model: model)
+                categories
+            }
+            .padding(28)
+            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var header: some View {
+        let safe = model.allItems.filter { $0.isRemovable && $0.risk == .safe }.dedupedSize
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(model.reclaimable > 0 ? "Free up to \(model.reclaimable.byteText)" : "Looking around")
+                .font(.roundedLargeTitle)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .accessibilityAddTraits(.isHeader)
+            Text(model.isScanning
+                 ? "Still scanning. You can look through results as they arrive."
+                 : "\(safe.byteText) is safe to remove now. Look through the rest when you like.")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var categories: some View {
+        let scanned = ItemCategory.allCases.filter { model.states[$0] != nil }
+        let shares = Dictionary(uniqueKeysWithValues: model.shares.map { ($0.category, $0) })
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Where it is").font(.roundedHeadline).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(scanned) { category in
+                    CategoryRow(model: model, category: category, share: shares[category])
+                    if category != scanned.last { Divider() }
+                }
+            }
+            .card()
+            Text("A folder inside a worktree counts once, under Git Worktrees.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Name, share bar, percentage of reclaimable, size.
+private struct CategoryRow: View {
+    let model: AppModel
+    let category: ItemCategory
+    let share: CategoryShare?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SymbolBadge(symbol: category.symbol, size: 28)
+            Text(category.title)
+                .frame(width: 130, alignment: .leading)
+            switch model.states[category] {
+            case .done where category != .largeFolders:
+                let fraction = share?.fraction ?? 0
+                ProgressView(value: fraction)
+                    .accessibilityHidden(true)
+                Text(fraction, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, alignment: .trailing)
+                    .accessibilityLabel("\(Int((fraction * 100).rounded())) percent of the total")
+                size(share?.bytes ?? 0)
+            case .done:
+                Spacer()
+                Text("View only").foregroundStyle(.secondary)
+                size(model.reclaimable(in: category))
+            case .scanning:
+                Spacer()
+                ProgressView().controlSize(.small).accessibilityLabel("Scanning")
+            case .unavailable(let problem):
+                Spacer()
+                Text(problem.kind == .daemonStopped ? "Not running" : "Not available")
+                    .foregroundStyle(.secondary)
+            default:
+                Spacer()
+                Text("Not scanned yet").foregroundStyle(.secondary)
+            }
+            Button("View") { model.sidebar = .category(category) }
+                .accessibilityLabel("View \(category.title)")
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func size(_ bytes: Int64) -> some View {
+        Text(bytes.byteText)
+            .monospacedDigit()
+            .frame(width: 80, alignment: .trailing)
+    }
+}

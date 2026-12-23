@@ -1,0 +1,256 @@
+import Foundation
+import Observation
+
+enum ScanState: Equatable {
+    case idle, scanning, done
+    case unavailable(ScanUnavailable)
+}
+
+enum SidebarSelection: Hashable {
+    case overview
+    case category(ItemCategory)
+}
+
+/// Progress and results of one clean, shown in the sheet.
+struct CleanRun {
+    var total: Int
+    var outcomes: [CleanOutcome] = []
+    var finished = false
+
+    var freed: Int64 { outcomes.filter { !$0.trashed }.reduce(0) { $0 + $1.freed } }
+    var trashed: Int64 { outcomes.filter(\.trashed).reduce(0) { $0 + $1.freed } }
+    var failures: [CleanOutcome] { outcomes.filter { !$0.succeeded } }
+}
+
+struct DiskSpace: Equatable {
+    var total: Int64
+    var free: Int64
+}
+
+@Observable @MainActor
+final class AppModel {
+    let settings: AppSettings
+
+    private(set) var items: [ItemCategory: [Item]] = [:]
+    private(set) var states: [ItemCategory: ScanState] = [:]
+    private(set) var notes: [ItemCategory: String] = [:]
+    /// Ticked rows.
+    private(set) var checked: Set<String> = []
+    private(set) var isScanning = false
+    private(set) var disk: DiskSpace?
+    private(set) var cleanRun: CleanRun?
+
+    var sidebar: SidebarSelection? = .overview { didSet { if sidebar != oldValue { highlighted = [] } } }
+    /// Selected (highlighted) table rows, which drive the inspector and context menu.
+    var highlighted: Set<String> = []
+    var searchText = ""
+    var showInspector = false
+    var showCleanSheet = false
+
+    @ObservationIgnored private let home: URL
+    @ObservationIgnored private let shell: any CommandRunning
+    @ObservationIgnored private let cleaner: Cleaner
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+
+    init(settings: AppSettings = AppSettings(), home: URL = FileManager.default.homeDirectoryForCurrentUser) {
+        self.settings = settings
+        self.home = home
+        let shell = Shell(home: home)
+        self.shell = shell
+        self.cleaner = Cleaner(policy: SafetyPolicy(home: home), shell: shell)
+        refreshDisk()
+    }
+
+    // MARK: - Derived
+
+    var hasScanned: Bool { !states.isEmpty }
+    var isCleaning: Bool { cleanRun.map { !$0.finished } ?? false }
+    var allItems: [Item] { ItemCategory.allCases.flatMap { items[$0] ?? [] } }
+    var checkedItems: [Item] { allItems.filter { checked.contains($0.id) } }
+    var checkedSize: Int64 { checkedItems.dedupedSize }
+    var reclaimable: Int64 { allItems.filter(\.isRemovable).dedupedSize }
+    var canClean: Bool { !checked.isEmpty && !isScanning && !isCleaning }
+    var shares: [CategoryShare] { Summary.shares(of: items) }
+    var recommendations: [Recommendation] { Summary.recommendations(from: items) }
+
+    var currentCategory: ItemCategory? {
+        if case .category(let category) = sidebar { category } else { nil }
+    }
+
+    var inspectedItem: Item? {
+        guard highlighted.count == 1, let id = highlighted.first else { return nil }
+        return allItems.first { $0.id == id }
+    }
+
+    func reclaimable(in category: ItemCategory) -> Int64 {
+        let all = items[category] ?? []
+        // Large folders are read-only; show what they occupy.
+        return category == .largeFolders ? all.dedupedSize : all.filter(\.isRemovable).dedupedSize
+    }
+
+    func visibleItems(in category: ItemCategory) -> [Item] {
+        let all = items[category] ?? []
+        guard !searchText.isEmpty else { return all }
+        return all.filter {
+            [$0.title, $0.subtitle, $0.status, $0.path?.path ?? ""]
+                .contains { $0.localizedCaseInsensitiveContains(searchText) }
+        }
+    }
+
+    // MARK: - Selection
+
+    func setChecked(_ value: Bool, ids: some Sequence<String>) {
+        let removable = Set(allItems.filter(\.isRemovable).map(\.id))
+        for id in ids where removable.contains(id) {
+            if value { checked.insert(id) } else { checked.remove(id) }
+        }
+    }
+
+    func toggleHighlighted() {
+        setChecked(!highlighted.isSubset(of: checked), ids: highlighted)
+    }
+
+    // MARK: - Scanning
+
+    static func scanner(for category: ItemCategory) -> any ItemScanner {
+        switch category {
+        case .worktrees: WorktreeScanner()
+        case .docker: DockerScanner()
+        case .dependencies: DependencyScanner()
+        case .packageCaches: PackageCacheScanner()
+        case .xcode: XcodeScanner()
+        case .appCaches: AppCacheScanner()
+        case .largeFolders: LargeFolderScanner()
+        }
+    }
+
+    func scan(_ categories: [ItemCategory]? = nil) {
+        guard !isCleaning else { return }
+        let requested = categories ?? settings.enabledCategories
+        // A scan that replaces an unfinished one takes over its unfinished categories.
+        let interrupted = states.filter { $0.value == .scanning }.map(\.key)
+        let targets = ItemCategory.allCases.filter { requested.contains($0) || interrupted.contains($0) }
+        cancelScan()
+        if categories == nil {
+            for category in settings.disabledCategories { discard(category) }
+        }
+        isScanning = true
+        for category in targets {
+            discard(category)
+            states[category] = .scanning
+        }
+        let context = ScanContext(
+            home: home, scanRoots: settings.scanRoots, staleDays: settings.staleDays, shell: shell)
+        generation += 1
+        let current = generation
+
+        scanTask = Task { [cleaner] in
+            await cleaner.update(policy: context.policy)
+            for category in targets { await cleaner.register([], for: category) }
+            await withTaskGroup(of: (ItemCategory, Result<ScanResult, any Error>).self) { group in
+                for category in targets {
+                    let scanner = Self.scanner(for: category)
+                    group.addTask {
+                        do {
+                            return (category, .success(try await scanner.scan(context)))
+                        } catch {
+                            return (category, .failure(error))
+                        }
+                    }
+                }
+                for await (category, result) in group {
+                    guard current == generation else { continue }
+                    if case .success(let scan) = result {
+                        await cleaner.register(scan.items, for: category)
+                        guard current == generation else { continue }
+                    }
+                    apply(result, to: category)
+                }
+            }
+            if current == generation {
+                isScanning = false
+                refreshDisk()
+            }
+        }
+    }
+
+    func cancelScan() {
+        generation += 1
+        scanTask?.cancel()
+        scanTask = nil
+        isScanning = false
+        for (category, state) in states where state == .scanning {
+            states[category] = .idle
+        }
+    }
+
+    private func discard(_ category: ItemCategory) {
+        let ids = Set((items[category] ?? []).map(\.id))
+        checked.subtract(ids)
+        highlighted.subtract(ids)
+        items[category] = nil
+        notes[category] = nil
+        states[category] = nil
+    }
+
+    private func apply(_ result: Result<ScanResult, any Error>, to category: ItemCategory) {
+        switch result {
+        case .success(let scan):
+            items[category] = scan.items
+            notes[category] = scan.note
+            checked.formUnion(scan.items.filter { $0.risk == .safe && $0.isRemovable }.map(\.id))
+            states[category] = .done
+        case .failure(let error):
+            states[category] = .unavailable(
+                error as? ScanUnavailable ?? ScanUnavailable(kind: .failed, message: error.localizedDescription))
+        }
+    }
+
+    // MARK: - Cleaning
+
+    func requestClean() {
+        guard canClean else { return }
+        cleanRun = nil
+        showCleanSheet = true
+    }
+
+    /// `confirmed` holds the IDs of Has-work items the user agreed to in the sheet.
+    func clean(confirmed: Set<String>) {
+        guard !isCleaning else { return }
+        let selected = checkedItems
+        let ids = selected.filter { $0.risk != .hasWork || confirmed.contains($0.id) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        let options = CleanOptions(moveToTrash: settings.moveToTrash, confirmedHasWork: confirmed)
+        let affected = Set(selected.map(\.category))
+        cleanRun = CleanRun(total: ids.count)
+
+        Task { [cleaner] in
+            _ = await cleaner.clean(ids: ids, options: options) { outcome in
+                await self.record(outcome)
+            }
+            cleanRun?.finished = true
+            // Removing a worktree also removes the dependency folders inside it.
+            var rescan = affected
+            if rescan.contains(.worktrees) { rescan.insert(.dependencies) }
+            scan(ItemCategory.allCases.filter { rescan.contains($0) && !settings.disabledCategories.contains($0) })
+        }
+    }
+
+    private func record(_ outcome: CleanOutcome) {
+        cleanRun?.outcomes.append(outcome)
+    }
+
+    func dismissCleanSheet() {
+        showCleanSheet = false
+    }
+
+    private func refreshDisk() {
+        let values = try? home.resourceValues(
+            forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey])
+        if let total = values?.volumeTotalCapacity,
+           let free = values?.volumeAvailableCapacityForImportantUsage {
+            disk = DiskSpace(total: Int64(total), free: free)
+        }
+    }
+}

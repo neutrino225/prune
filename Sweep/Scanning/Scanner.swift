@@ -1,0 +1,66 @@
+import Foundation
+
+/// Everything a scanner needs; injectable so tests run against temp folders.
+struct ScanContext: Sendable {
+    var home: URL
+    var scanRoots: [URL]
+    var staleDays: Int
+    var now: Date = .now
+    var shell: any CommandRunning
+
+    var policy: SafetyPolicy { SafetyPolicy(home: home, protectedRoots: scanRoots) }
+
+    func isStale(_ date: Date?) -> Bool {
+        guard let date else { return false }
+        return now.timeIntervalSince(date) > Double(staleDays) * 86_400
+    }
+
+    func abbreviate(_ url: URL) -> String {
+        url.path.hasPrefix(home.path + "/") ? "~" + url.path.dropFirst(home.path.count) : url.path
+    }
+}
+
+struct ScanResult: Sendable {
+    var items: [Item]
+    /// Extra line for the category header.
+    var note: String?
+}
+
+/// The category cannot be scanned (tool missing, daemon stopped).
+struct ScanUnavailable: Error, Sendable, Equatable {
+    enum Kind: Sendable { case toolMissing, daemonStopped, failed }
+    var kind: Kind
+    var message: String
+}
+
+/// Named to avoid clashing with Foundation's `Scanner`.
+protocol ItemScanner: Sendable {
+    var category: ItemCategory { get }
+    func scan(_ context: ScanContext) async throws -> ScanResult
+}
+
+/// Directory helpers that never follow symlinks.
+enum FileProbe {
+    static func exists(_ url: URL) -> Bool {
+        FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func isSymlink(_ url: URL) -> Bool {
+        (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) != nil
+    }
+
+    static func isRealDirectory(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return !isSymlink(url)
+            && FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
+    }
+
+    /// Real (non-symlink) subdirectories, hidden ones included.
+    static func subdirectories(of url: URL) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        return names.sorted()
+            .map { url.appendingPathComponent($0, isDirectory: true) }
+            .filter(isRealDirectory)
+    }
+}
