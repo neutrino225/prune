@@ -11,7 +11,7 @@ enum FileWalk {
             self.names = names.map { $0.utf8CString }
         }
 
-        fileprivate func contains(_ name: UnsafePointer<CChar>) -> Bool {
+        func contains(_ name: UnsafePointer<CChar>) -> Bool {
             names.contains { candidate in
                 candidate.withUnsafeBufferPointer { strcmp(name, $0.baseAddress!) == 0 }
             }

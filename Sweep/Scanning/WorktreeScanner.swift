@@ -139,8 +139,12 @@ struct WorktreeScanner: ItemScanner {
                 facts.unpushed = try await count(repository, [head, "--not", "--branches", "--remotes"], context) ?? 1
             }
         } else {
-            usage = try DiskSizer.measure(path)
-            let status = try await git(path, ["status", "--porcelain"], context)
+            // The size walk and the git checks don't depend on each other, so they overlap.
+            async let measured = Self.measure(path)
+            async let pendingStatus = git(path, ["status", "--porcelain"], context)
+            async let unpushed = count(path, ["HEAD", "--not", "--remotes"], context)
+            async let secrets = hasLocalSecrets(path, repository: repository, context)
+            let status = try await pendingStatus
             if status.succeeded, let head = entry.head {
                 facts.uncommitted = status.stdout.split(separator: "\n").count
                 for branch in defaults where !facts.mergedIntoDefault {
@@ -149,11 +153,13 @@ struct WorktreeScanner: ItemScanner {
                     facts.mergedIntoDefault = try await git(
                         repository, ["merge-base", "--is-ancestor", head, branch], context).succeeded
                 }
-                facts.unpushed = try await count(path, ["HEAD", "--not", "--remotes"], context) ?? 1
-                facts.hasLocalSecrets = try await hasLocalSecrets(path, repository: repository, context)
+                facts.unpushed = try await unpushed ?? 1
+                facts.hasLocalSecrets = try await secrets
             } else {
                 facts.checkFailed = true
+                _ = try await (unpushed, secrets)
             }
+            usage = try await measured
             facts.isStale = context.isStale(usage.newest)
             facts.touchedToday = usage.newest.map { context.now.timeIntervalSince($0) < 86_400 } ?? false
         }
@@ -181,6 +187,10 @@ struct WorktreeScanner: ItemScanner {
             cost: "Your branches and commits stay in the repository. The folder goes, along with "
                 + "ignored files such as installed packages.",
             action: action, order: 10)
+    }
+
+    private static func measure(_ url: URL) async throws -> DiskUsage {
+        try DiskSizer.measure(url)
     }
 
     private func count(_ directory: URL, _ range: [String], _ context: ScanContext) async throws -> Int? {

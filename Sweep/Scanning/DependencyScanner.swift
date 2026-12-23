@@ -30,10 +30,8 @@ struct DependencyScanner: ItemScanner {
             found += nested.flatMap { $0 }.map { ($0, root) }
         }
 
-        // Each check is a couple of git calls, so run several at once.
-        let urls = found.map(\.url)
-        let passes = try await concurrentMap(urls, width: 8) { try await qualifies($0, context) }
-        let candidates = zip(found, passes).filter(\.1).map(\.0)
+        let qualified = try await qualifying(found.map(\.url), context)
+        let candidates = found.filter { qualified.contains($0.url) }
 
         let usage = try await DiskSizer.measureAll(candidates.map(\.url))
         let sized = candidates.filter { (usage[$0.url]?.bytes ?? 0) > 0 }
@@ -94,17 +92,55 @@ struct DependencyScanner: ItemScanner {
     }
 
     /// Folders with tracked files are source, not output; `dist` and `build` must also be git-ignored.
-    private func qualifies(_ url: URL, _ context: ScanContext) async throws -> Bool {
-        let parent = url.deletingLastPathComponent()
-        let name = url.lastPathComponent
-        let needsIgnore = name == "dist" || name == "build"
-        guard await context.shell.isAvailable("git") else { return !needsIgnore }
-        let inside = try await context.shell.run("git", ["-C", parent.path, "rev-parse", "--is-inside-work-tree"])
-        guard inside.succeeded else { return !needsIgnore }
-        let tracked = try await context.shell.run("git", ["-C", parent.path, "ls-files", "--", name])
-        guard tracked.succeeded, tracked.stdout.isEmpty else { return false }
-        guard needsIgnore else { return true }
-        return try await context.shell.run("git", ["-C", parent.path, "check-ignore", "-q", "--", name]).succeeded
+    /// Git is asked once per checkout about all of its folders, not once per folder.
+    private func qualifying(_ urls: [URL], _ context: ScanContext) async throws -> Set<URL> {
+        @Sendable func needsIgnore(_ url: URL) -> Bool { ["dist", "build"].contains(url.lastPathComponent) }
+        let outsideGit = Set(urls.filter { !needsIgnore($0) })
+        guard await context.shell.isAvailable("git") else { return outsideGit }
+
+        var groups: [URL: [URL]] = [:]
+        var result = Set<URL>()
+        for url in urls {
+            if let checkout = Self.checkout(containing: url) {
+                groups[checkout, default: []].append(url)
+            } else if !needsIgnore(url) {
+                result.insert(url)
+            }
+        }
+
+        let checked = try await concurrentMap(Array(groups), width: 8) { checkout, folders -> [URL] in
+            @Sendable func relative(_ url: URL) -> String { String(url.path.dropFirst(checkout.path.count + 1)) }
+            let git = ["--literal-pathspecs", "-C", checkout.path]
+            let tracked = try await context.shell.run("git", git + ["ls-files", "-z", "--"] + folders.map(relative))
+            guard tracked.succeeded else {
+                // Not a working checkout after all: treat its folders as outside git.
+                let inside = try await context.shell.run("git", ["-C", checkout.path, "rev-parse", "--is-inside-work-tree"])
+                return inside.succeeded ? [] : folders.filter { !needsIgnore($0) }
+            }
+            let files = tracked.stdout.split(separator: "\0").map(String.init)
+            let untracked = folders.filter { folder in
+                let prefix = relative(folder) + "/"
+                return !files.contains { $0.hasPrefix(prefix) }
+            }
+            let unsure = untracked.filter(needsIgnore)
+            guard !unsure.isEmpty else { return untracked }
+            let ignored = try await context.shell.run(
+                "git", ["-c", "core.quotePath=false", "-C", checkout.path, "check-ignore", "--"] + unsure.map(relative))
+            // A name git has to quote won't match here, which only means Sweep leaves it alone.
+            let ignoredPaths = Set(ignored.stdout.split(separator: "\n").map(String.init))
+            return untracked.filter { !needsIgnore($0) || ignoredPaths.contains(relative($0)) }
+        }
+        return result.union(checked.flatMap { $0 })
+    }
+
+    /// The nearest folder above `url` that holds a `.git`.
+    private static func checkout(containing url: URL) -> URL? {
+        var current = url.deletingLastPathComponent()
+        while current.path != "/" {
+            if FileProbe.exists(current.appendingPathComponent(".git")) { return current }
+            current = current.deletingLastPathComponent()
+        }
+        return nil
     }
 
     /// The nearest enclosing checkout, else the first folder below the scan root.
