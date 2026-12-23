@@ -6,7 +6,7 @@ Prune finds the disk space your developer tools left behind: old git worktrees, 
 
 ![Prune icon](brand/icon.png)
 
-A git branch with one limb cut away. The trunk and its two commits stay solid; the cut branch fades to grey. It is what the app does: remove what you no longer need and leave your work alone.
+A storage disk with one slice lifted out and faded to grey. It is what the app does: find the part of your disk you no longer need and take it away, leaving the rest alone.
 
 - Source: [`docs/brand/icon.svg`](brand/icon.svg). Every app icon size and `docs/brand/icon.png` are generated from it with `sh Tools/make_icons.sh`; never edit the PNGs by hand.
 - The tile is the standard macOS shape: an 824 px rounded square on a 1024 px canvas, corner radius 186.

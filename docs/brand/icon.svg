@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2E2E"/><stop offset="1" stop-color="#101010"/></linearGradient></defs>
+  <defs>
+  <linearGradient id="t" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#2E2E2E"/>
+  <stop offset="1" stop-color="#101010"/>
+  </linearGradient>
+  </defs>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#t)"/>
-  <g fill="none" stroke-width="54" stroke-linecap="round">
-    <path d="M368 300V724" stroke="#FFFFFF"/>
-    <path d="M368 650C368 566 404 516 468 490" stroke="#FFFFFF"/>
-    <path d="M556 452C640 420 684 384 684 300" stroke="#767676"/>
-  </g>
-  <circle cx="368" cy="300" r="64" fill="#FFFFFF"/>
-  <circle cx="368" cy="724" r="64" fill="#FFFFFF"/>
-  <circle cx="684" cy="300" r="64" fill="#767676"/>
+  <path d="M512 512L512 252A260 260 0 1 0 756.3 423.1Z" fill="#FFFFFF"/>
+<path d="M512 512L512 252A260 260 0 0 1 756.3 423.1Z" fill="#767676" transform="translate(30,-42)"/>
+<circle cx="512" cy="512" r="64" fill="#1E1E1E"/>
 </svg>
