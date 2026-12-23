@@ -77,6 +77,7 @@ final class AppModel {
         self.home = home
         let shell = Shell(home: home)
         self.shell = shell
+        Task.detached(priority: .userInitiated) { await shell.warmUp() }
         self.cleaner = Cleaner(policy: SafetyPolicy(home: home), shell: shell)
         refreshDisk()
         restore()

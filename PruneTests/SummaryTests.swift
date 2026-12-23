@@ -131,3 +131,27 @@ struct InsightsTests {
         #expect(Insights.trend(Array(samples.suffix(1)), now: now) == nil)
     }
 }
+
+struct ToolLocatorTests {
+    private actor Answers {
+        var calls = 0
+        func next(_ directory: String) -> [String]? {
+            calls += 1
+            return calls == 1 ? nil : [directory]
+        }
+    }
+
+    @Test func aFailedShellLookupIsTriedAgain() async throws {
+        let home = try TempHome()
+        let tool = try home.file("tools/sometool")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+        let answers = Answers()
+        let directory = home.path("tools").path
+        let locator = ToolLocator(home: home.url) { await answers.next(directory) }
+
+        #expect(await locator.locate("sometool") == nil)
+        #expect(await locator.locate("sometool") == tool.path)
+        #expect(await locator.locate("sometool") == tool.path)
+        #expect(await answers.calls == 2)
+    }
+}

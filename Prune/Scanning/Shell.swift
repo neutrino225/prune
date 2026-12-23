@@ -40,15 +40,21 @@ extension CommandRunning {
 /// Finds developer tools; an app launched from Finder has only a minimal `PATH`.
 actor ToolLocator {
     private let home: URL
+    /// Asks the login shell for its `PATH`; `nil` when the shell didn't answer.
+    private let lookup: @Sendable () async -> [String]?
     private var loginPath: [String]?
+    private var pending: Task<[String]?, Never>?
 
-    init(home: URL) {
+    init(home: URL, lookup: (@Sendable () async -> [String]?)? = nil) {
         self.home = home
+        self.lookup = lookup ?? Self.askLoginShell
     }
 
     var standardDirectories: [String] {
         ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
-            + [".bun/bin", ".cargo/bin", "Library/pnpm", ".local/bin"].map {
+            // Version managers put their tools behind shims in these folders.
+            + [".bun/bin", ".cargo/bin", "Library/pnpm", ".local/bin", ".local/share/mise/shims",
+               ".asdf/shims", ".volta/bin"].map {
                 home.appendingPathComponent($0).path
             }
     }
@@ -64,23 +70,41 @@ actor ToolLocator {
         return all.filter { seen.insert($0).inserted }.joined(separator: ":")
     }
 
+    /// Starts the login-shell lookup early, while the Mac is still quiet.
+    func warmUp() async {
+        _ = await loginShellDirectories()
+    }
+
     private static func find(_ tool: String, in directories: [String]) -> String? {
         directories.lazy
             .map { $0 + "/" + tool }
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    /// Asked once. The command string is fixed; nothing is interpolated into it.
+    /// Remembered once it succeeds. A failed lookup is tried again next time, and
+    /// callers arriving together share one lookup. It runs outside the caller's
+    /// task, so cancelling a scan can't cut it short.
     private func loginShellDirectories() async -> [String] {
         if let loginPath { return loginPath }
+        let task = pending ?? Task.detached { [lookup] in await lookup() }
+        pending = task
+        let found = await task.value
+        if pending == task { pending = nil }
+        if let found { loginPath = found }
+        return found ?? []
+    }
+
+    /// The command string is fixed; nothing is interpolated into it. A busy Mac
+    /// can take many seconds to start an interactive shell, hence the long limit.
+    private static let askLoginShell: @Sendable () async -> [String]? = {
         let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
         let result = try? await Shell.execute(
             shell, ["-ilc", "printf '\\n__PATH__%s\\n' \"$PATH\""],
-            environment: ProcessInfo.processInfo.environment, timeout: 8)
-        let line = result?.stdout.split(separator: "\n").first { $0.hasPrefix("__PATH__") }
-        let directories = line?.dropFirst("__PATH__".count).split(separator: ":").map(String.init) ?? []
-        loginPath = directories
-        return directories
+            environment: ProcessInfo.processInfo.environment, timeout: 45)
+        guard let line = result?.stdout.split(separator: "\n").first(where: { $0.hasPrefix("__PATH__") }) else {
+            return nil
+        }
+        return line.dropFirst("__PATH__".count).split(separator: ":").map(String.init)
     }
 }
 
@@ -93,6 +117,8 @@ struct Shell: CommandRunning {
         self.home = home
         self.locator = ToolLocator(home: home)
     }
+
+    func warmUp() async { await locator.warmUp() }
 
     func isAvailable(_ tool: String) async -> Bool {
         await locator.locate(tool) != nil
