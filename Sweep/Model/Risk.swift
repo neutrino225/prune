@@ -25,14 +25,5 @@ enum Risk: Int, Sendable, Comparable {
         }
     }
 
-    /// Status colour; always shown with `symbol` and a word.
-    var tint: Color {
-        switch self {
-        case .safe: .green
-        case .review: .orange
-        case .hasWork: .red
-        }
-    }
-
     static func < (lhs: Risk, rhs: Risk) -> Bool { lhs.rawValue < rhs.rawValue }
 }

@@ -1,22 +1,84 @@
 import SwiftUI
 
+/// The look is monochrome: ink follows the text colour, so it is near-black in
+/// light mode and near-white in dark mode. Nothing is told apart by hue.
 extension Color {
-    /// The accent at 12%: the only fill behind symbols and inside cards.
-    static var wash: Color { .accentColor.opacity(0.12) }
+    static var ink: Color { .primary }
+    /// What sits on top of ink.
+    static var onInk: Color { Color(nsColor: .windowBackgroundColor) }
+    /// The only fill behind symbols and inside cards.
+    static var wash: Color { .primary.opacity(0.06) }
+    /// Hairlines between rows.
+    static var hairline: Color { .primary.opacity(0.12) }
 }
 
-/// SF Rounded for headings only; body, tables and controls stay in standard SF.
+/// Headings are bold system type; body, tables and controls stay standard.
 extension Font {
-    static let roundedLargeTitle = Font.system(.largeTitle, design: .rounded, weight: .semibold)
-    static let roundedTitle = Font.system(.title2, design: .rounded, weight: .semibold)
-    static let roundedHeadline = Font.system(.headline, design: .rounded, weight: .semibold)
+    static let displayTitle = Font.system(.largeTitle, weight: .bold)
+    static let sectionTitle = Font.system(.title2, weight: .bold)
+    static let sectionHeadline = Font.system(.headline, weight: .semibold)
+}
+
+/// How much is at stake, shown by how full the dot is: empty for Safe, half
+/// for Review, solid for Has work. Always shown next to a word.
+struct RiskDot: View {
+    let risk: Risk
+    var size: CGFloat = 9
+
+    var body: some View {
+        ZStack {
+            switch risk {
+            case .safe: EmptyView()
+            case .review: Circle().trim(from: 0.25, to: 0.75).fill(Color.ink)
+            case .hasWork: Circle().fill(Color.ink)
+            }
+            Circle().strokeBorder(Color.ink, lineWidth: 1.5)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A solid ink button: the one primary action of a screen or sheet.
+struct SolidButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.onInk)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Color.ink.opacity(configuration.isPressed ? 0.75 : 1),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(Rectangle())
+    }
+}
+
+/// An outlined button, for the destructive action that must never look like the default.
+struct OutlineButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        configuration.label
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Color.ink.opacity(configuration.isPressed ? 0.1 : 0), in: shape)
+            .overlay(shape.strokeBorder(Color.ink, lineWidth: 1.5))
+            .opacity(isEnabled ? 1 : 0.4)
+            .contentShape(Rectangle())
+    }
 }
 
 private struct CardModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
             .padding(18)
             .background(Color.wash, in: shape)
@@ -39,7 +101,7 @@ struct SymbolBadge: View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.45, weight: .medium))
             .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(Color.ink)
             .frame(width: size, height: size)
             .background(Color.wash, in: .circle)
             .accessibilityHidden(true)
@@ -55,8 +117,7 @@ struct PrimaryButton: View {
         Button(action: action) {
             Text(title).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(SolidButtonStyle())
     }
 }
 
@@ -79,7 +140,7 @@ struct EmptyState<Actions: View>: View {
         VStack(spacing: 14) {
             SymbolBadge(symbol: symbol, size: 56)
             Text(title)
-                .font(.roundedTitle)
+                .font(.sectionTitle)
                 .accessibilityAddTraits(.isHeader)
             Text(message)
                 .foregroundStyle(.secondary)

@@ -38,7 +38,7 @@ struct OverviewView: View {
         let safe = model.allItems.filter { $0.isRemovable && $0.risk == .safe }.dedupedSize
         return VStack(alignment: .leading, spacing: 6) {
             Text(model.reclaimable > 0 ? "Free up to \(model.reclaimable.byteText)" : "Looking around")
-                .font(.roundedLargeTitle)
+                .font(.displayTitle)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .accessibilityAddTraits(.isHeader)
@@ -54,14 +54,13 @@ struct OverviewView: View {
         let scanned = ItemCategory.allCases.filter { model.states[$0] != nil }
         let shares = Dictionary(uniqueKeysWithValues: model.shares.map { ($0.category, $0) })
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Where it is").font(.roundedHeadline).accessibilityAddTraits(.isHeader)
+            Text("Where it is").font(.sectionHeadline).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(scanned) { category in
                     CategoryRow(model: model, category: category, share: shares[category])
-                    if category != scanned.last { Divider() }
+                    Rectangle().fill(Color.hairline).frame(height: 1)
                 }
             }
-            .card()
             Text("A folder inside a worktree counts once, under Git Worktrees.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -77,13 +76,16 @@ private struct CategoryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            SymbolBadge(symbol: category.symbol, size: 28)
+            Image(systemName: category.symbol)
+                .frame(width: 20)
+                .accessibilityHidden(true)
             Text(category.title)
                 .frame(width: 130, alignment: .leading)
             switch model.states[category] {
             case .done where category != .largeFolders:
                 let fraction = share?.fraction ?? 0
                 ProgressView(value: fraction)
+                    .tint(Color.ink)
                     .accessibilityHidden(true)
                 Text(fraction, format: .percent.precision(.fractionLength(0)))
                     .monospacedDigit()

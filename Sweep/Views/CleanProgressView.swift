@@ -7,14 +7,14 @@ struct CleanProgressView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if run.finished {
-                Text(headline).font(.roundedTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                Text(headline).font(.sectionTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
                 if run.trashed > 0 {
                     Text("Empty the Trash when you’re ready to get back \(run.trashed.byteText).")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text("Making room…").font(.roundedTitle)
+                Text("Making room…").font(.sectionTitle)
                 ProgressView(value: Double(run.outcomes.count), total: Double(max(run.total, 1))) {
                     Text("\(run.outcomes.count) of \(run.total)").monospacedDigit()
                 }
@@ -22,8 +22,8 @@ struct CleanProgressView: View {
 
             List(run.outcomes) { outcome in
                 HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: outcome.succeeded ? "checkmark.circle" : "xmark.circle")
-                        .foregroundStyle(outcome.succeeded ? Color.green : Color.red)
+                    Image(systemName: outcome.succeeded ? "checkmark.circle" : "xmark.circle.fill")
+                        .foregroundStyle(Color.ink)
                         .accessibilityLabel(outcome.succeeded ? "Removed" : "Couldn’t remove")
                     VStack(alignment: .leading) {
                         Text(outcome.item.title).lineLimit(1).truncationMode(.middle)
@@ -46,6 +46,7 @@ struct CleanProgressView: View {
             HStack {
                 Spacer()
                 Button("Done", action: done)
+                    .buttonStyle(SolidButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(!run.finished)
             }

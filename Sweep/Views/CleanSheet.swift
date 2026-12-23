@@ -22,7 +22,7 @@ struct CleanSheet: View {
                                      moveToTrash: model.settings.moveToTrash)
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(plan.title).font(.roundedTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
+                Text(plan.title).font(.sectionTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
                 Text(plan.consequence)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -31,9 +31,14 @@ struct CleanSheet: View {
 
             List {
                 if !plan.regular.isEmpty {
-                    Section("These items will be deleted · \(plan.regular.dedupedSize.byteText)") {
+                    Section {
                         ForEach(plan.regular) { item in
                             row(item, detail: "\(item.category.title) · \(item.subtitle). \(item.cost)")
+                        }
+                    } header: {
+                        HStack(spacing: 6) {
+                            RiskDot(risk: .safe)
+                            Text("These items will be deleted · \(plan.regular.dedupedSize.byteText)")
                         }
                     }
                 }
@@ -43,9 +48,11 @@ struct CleanSheet: View {
                             row(item, detail: "\(item.subtitle) · \(item.reason)")
                         }
                     } header: {
-                        Label(includeHasWork ? "Your work · will be deleted" : "Your work · Sweep keeps these unless you add them",
-                              systemImage: Risk.hasWork.symbol)
-                            .foregroundStyle(.red)
+                        HStack(spacing: 6) {
+                            RiskDot(risk: .hasWork)
+                            Text(includeHasWork ? "Your work · will be deleted" : "Your work · Sweep keeps these unless you add them")
+                        }
+                        .foregroundStyle(.primary)
                     }
                 }
             }
@@ -66,10 +73,12 @@ struct CleanSheet: View {
                 Spacer()
                 // Cancel is the default button; the destructive one never is.
                 Button("Cancel", role: .cancel) { model.dismissCleanSheet() }
+                    .buttonStyle(SolidButtonStyle())
                     .keyboardShortcut(.defaultAction)
                 Button(plan.button, role: .destructive) {
                     model.clean(confirmed: includeHasWork ? Set(plan.hasWork.map(\.id)) : [])
                 }
+                .buttonStyle(OutlineButtonStyle())
                 .disabled(plan.cleaning.isEmpty)
             }
         }

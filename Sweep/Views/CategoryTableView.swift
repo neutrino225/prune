@@ -146,6 +146,17 @@ struct CategoryTableView: View {
                      : "\(selected.count) of \(all.count) selected · \(selected.dedupedSize.byteText)")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                if category != .largeFolders {
+                    ForEach([Risk.safe, .review, .hasWork], id: \.self) { risk in
+                        HStack(spacing: 5) {
+                            RiskDot(risk: risk, size: 8)
+                            Text(risk.title)
+                        }
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 10)
+                        .accessibilityHidden(true)
+                    }
+                }
                 Spacer()
                 if category != .largeFolders {
                     Button("Select All Safe") {
@@ -162,18 +173,19 @@ struct CategoryTableView: View {
     }
 }
 
-/// Symbol plus word; colour is only reinforcement.
+/// A risk dot plus a word; nothing depends on colour.
 struct StatusLabel: View {
     let item: Item
 
     var body: some View {
-        Label {
+        HStack(spacing: 7) {
+            if item.isRemovable {
+                RiskDot(risk: item.risk)
+            } else {
+                Image(systemName: "eye").font(.caption).foregroundStyle(.secondary)
+            }
             Text(item.status)
-        } icon: {
-            Image(systemName: item.isRemovable ? item.risk.symbol : "eye")
-                .foregroundStyle(item.isRemovable ? AnyShapeStyle(item.risk.tint) : AnyShapeStyle(.secondary))
         }
-        .symbolRenderingMode(.hierarchical)
         .lineLimit(1)
         .help(item.reason)
         .accessibilityElement(children: .ignore)

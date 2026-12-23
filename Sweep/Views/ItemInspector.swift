@@ -7,7 +7,7 @@ struct ItemInspector: View {
         if let item {
             Form {
                 Section {
-                    Text(item.title).font(.roundedHeadline).textSelection(.enabled)
+                    Text(item.title).font(.sectionHeadline).textSelection(.enabled)
                     LabeledContent("Size") { Text(item.size.byteText).monospacedDigit() }
                     LabeledContent("Status") { StatusLabel(item: item) }
                     if let modified = item.modified {

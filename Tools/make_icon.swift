@@ -19,21 +19,21 @@ func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColo
 let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
 let shape = CGPath(roundedRect: tile, cornerWidth: 186, cornerHeight: 186, transform: nil)
 
-let iris = color(0.345, 0.337, 0.839)        // #5856D6
-let irisLight = color(0.66, 0.68, 1.0)
-let keyEdge = color(0.80, 0.81, 0.99)
+let ink = color(0.07, 0.07, 0.07)
+let inkLight = color(0.24, 0.24, 0.24)
+let keyEdge = color(0.62, 0.62, 0.62)
 
 context.saveGState()
 context.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: color(0, 0, 0, 0.25))
 context.addPath(shape)
-context.setFillColor(iris)
+context.setFillColor(ink)
 context.fillPath()
 context.restoreGState()
 
 context.saveGState()
 context.addPath(shape)
 context.clip()
-if let gradient = CGGradient(colorsSpace: space, colors: [irisLight, iris] as CFArray, locations: nil) {
+if let gradient = CGGradient(colorsSpace: space, colors: [inkLight, ink] as CFArray, locations: nil) {
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 }
 
@@ -44,7 +44,7 @@ func roundedRect(_ rect: CGRect, radius: CGFloat, fill: CGColor) {
     context.fillPath()
 }
 context.saveGState()
-context.setShadow(offset: CGSize(width: 0, height: -20), blur: 36, color: color(0.15, 0.14, 0.45, 0.35))
+context.setShadow(offset: CGSize(width: 0, height: -20), blur: 36, color: color(0, 0, 0, 0.45))
 roundedRect(CGRect(x: 302, y: 288, width: 420, height: 454), radius: 100, fill: keyEdge)
 context.restoreGState()
 roundedRect(CGRect(x: 302, y: 322, width: 420, height: 420), radius: 100, fill: color(1, 1, 1))
@@ -53,12 +53,12 @@ roundedRect(CGRect(x: 302, y: 322, width: 420, height: 420), radius: 100, fill: 
 let centre = CGPoint(x: 512, y: 532)
 context.setLineWidth(34)
 context.setLineCap(.round)
-context.setStrokeColor(color(0.345, 0.337, 0.839, 0.22))
+context.setStrokeColor(color(0, 0, 0, 0.2))
 context.strokeEllipse(in: CGRect(x: centre.x - 112, y: centre.y - 112, width: 224, height: 224))
-context.setStrokeColor(iris)
+context.setStrokeColor(ink)
 context.addArc(center: centre, radius: 112, startAngle: .pi * 0.5, endAngle: .pi * 1.85, clockwise: false)
 context.strokePath()
-context.setFillColor(iris)
+context.setFillColor(ink)
 context.fillEllipse(in: CGRect(x: centre.x - 30, y: centre.y - 30, width: 60, height: 60))
 
 // Four-point sparkles.
