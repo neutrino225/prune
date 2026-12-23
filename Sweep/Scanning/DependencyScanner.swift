@@ -17,26 +17,38 @@ struct DependencyScanner: ItemScanner {
     ]
 
     func scan(_ context: ScanContext) async throws -> ScanResult {
+        // Look inside each top-level project at the same time.
         var found: [(url: URL, root: URL)] = []
         for root in context.scanRoots where FileProbe.isRealDirectory(root) {
-            try Self.walk(root, depth: 10) { found.append(($0, root)) }
+            var projects: [URL] = []
+            try Self.walk(root, depth: 1, found: { found.append(($0, root)) }, tooDeep: { projects.append($0) })
+            let nested = try await concurrentMap(projects, width: 8) { project -> [URL] in
+                var urls: [URL] = []
+                try Self.walk(project, depth: 9) { urls.append($0) }
+                return urls
+            }
+            found += nested.flatMap { $0 }.map { ($0, root) }
         }
 
-        var candidates: [(url: URL, root: URL)] = []
-        for candidate in found {
-            try Task.checkCancellation()
-            if try await qualifies(candidate.url, context) { candidates.append(candidate) }
-        }
+        // Each check is a couple of git calls, so run several at once.
+        let urls = found.map(\.url)
+        let passes = try await concurrentMap(urls, width: 8) { try await qualifies($0, context) }
+        let candidates = zip(found, passes).filter(\.1).map(\.0)
 
         let usage = try await DiskSizer.measureAll(candidates.map(\.url))
-        var touched: [URL: Date?] = [:]
+        let sized = candidates.filter { (usage[$0.url]?.bytes ?? 0) > 0 }
+        var projects: [URL] = []
+        for candidate in sized {
+            let project = Self.project(of: candidate.url, root: candidate.root)
+            if !projects.contains(project) { projects.append(project) }
+        }
+        let dates = try await concurrentMap(projects, width: 6) { try Self.lastTouched($0) }
+        let touched = Dictionary(uniqueKeysWithValues: zip(projects, dates))
+
         var items: [Item] = []
-        for (url, root) in candidates {
-            guard let size = usage[url]?.bytes, size > 0 else { continue }
+        for (url, root) in sized {
+            guard let size = usage[url]?.bytes else { continue }
             let project = Self.project(of: url, root: root)
-            if touched[project] == nil {
-                touched[project] = .some(try Self.lastTouched(project))
-            }
             let modified = touched[project] ?? nil
             let stale = context.isStale(modified)
             var action: CleanAction? = .delete(url)
@@ -56,9 +68,15 @@ struct DependencyScanner: ItemScanner {
         return ScanResult(items: items)
     }
 
-    static func walk(_ directory: URL, depth: Int, found: (URL) -> Void) throws {
+    /// `tooDeep` receives the folders left unexplored when `depth` runs out.
+    static func walk(
+        _ directory: URL, depth: Int, found: (URL) -> Void, tooDeep: (URL) -> Void = { _ in }
+    ) throws {
         try Task.checkCancellation()
-        guard depth > 0 else { return }
+        guard depth > 0 else {
+            tooDeep(directory)
+            return
+        }
         for child in FileProbe.subdirectories(of: directory) {
             let name = child.lastPathComponent
             if name == ".git" || name == "Library" { continue }
@@ -71,7 +89,7 @@ struct DependencyScanner: ItemScanner {
                 found(child)
                 continue
             }
-            try walk(child, depth: depth - 1, found: found)
+            try walk(child, depth: depth - 1, found: found, tooDeep: tooDeep)
         }
     }
 
@@ -100,28 +118,16 @@ struct DependencyScanner: ItemScanner {
         return relative.count > 1 ? root.appendingPathComponent(String(relative[0])) : root
     }
 
+    private static let skippedNames = FileWalk.Names([".git", ".DS_Store"] + artifacts.keys)
+
     /// Newest change to any file that is not itself an artifact.
     static func lastTouched(_ project: URL) throws -> Date? {
         var newest: Date?
-        var visited = 0
-        let keys: [URLResourceKey] = [.contentModificationDateKey, .isDirectoryKey]
-        guard let enumerator = FileManager.default.enumerator(
-            at: project, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true })
-        else { return nil }
-        while let entry = enumerator.nextObject() as? URL {
-            visited += 1
-            if visited % 512 == 0 { try Task.checkCancellation() }
-            let name = entry.lastPathComponent
-            if name == ".git" || name == ".DS_Store" || artifacts[name] != nil {
-                enumerator.skipDescendants()
-                continue
-            }
-            let values = try? entry.resourceValues(forKeys: Set(keys))
+        try FileWalk.walk(project) { entry in
+            if entry.isNamed(in: skippedNames) { return .skipDescendants }
             // Folder dates change when artifacts are removed, so only files count.
-            if values?.isDirectory == false, let date = values?.contentModificationDate,
-               date > (newest ?? .distantPast) {
-                newest = date
-            }
+            if !entry.isDirectory, entry.modified > (newest ?? .distantPast) { newest = entry.modified }
+            return .descend
         }
         return newest
     }

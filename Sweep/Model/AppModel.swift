@@ -226,15 +226,41 @@ final class AppModel {
         cleanRun = CleanRun(total: ids.count)
 
         Task { [cleaner] in
-            _ = await cleaner.clean(ids: ids, options: options) { outcome in
+            let outcomes = await cleaner.clean(ids: ids, options: options) { outcome in
                 await self.record(outcome)
             }
             cleanRun?.finished = true
-            // Removing a worktree also removes the dependency folders inside it.
-            var rescan = affected
-            if rescan.contains(.worktrees) { rescan.insert(.dependencies) }
-            scan(ItemCategory.allCases.filter { rescan.contains($0) && !settings.disabledCategories.contains($0) })
+            // Worktrees and dependency folders are slow to scan and simply disappear
+            // when removed, so drop them from the lists here. Everything else is quick
+            // to scan and may only have shrunk, so scan it again.
+            let local: Set<ItemCategory> = [.worktrees, .dependencies]
+            let removed = outcomes.filter(\.succeeded).map(\.item).filter { local.contains($0.category) }
+            for category in local { await forget(removed, in: category) }
+            let rescan = affected.subtracting(local)
+            if rescan.isEmpty {
+                refreshDisk()
+            } else {
+                scan(ItemCategory.allCases.filter { rescan.contains($0) && !settings.disabledCategories.contains($0) })
+            }
         }
+    }
+
+    /// Drops removed items from a category, along with anything that was inside
+    /// them (a removed worktree takes its dependency folders with it).
+    private func forget(_ removed: [Item], in category: ItemCategory) async {
+        guard !removed.isEmpty, let current = items[category] else { return }
+        let ids = Set(removed.map(\.id))
+        let folders = removed.compactMap { $0.path?.path }
+        let kept = current.filter { item in
+            if ids.contains(item.id) { return false }
+            guard let path = item.path?.path else { return true }
+            return !folders.contains { path.hasPrefix($0 + "/") }
+        }
+        let gone = Set(current.map(\.id)).subtracting(kept.map(\.id))
+        checked.subtract(gone)
+        highlighted.subtract(gone)
+        items[category] = kept
+        await cleaner.register(kept, for: category)
     }
 
     private func record(_ outcome: CleanOutcome) {

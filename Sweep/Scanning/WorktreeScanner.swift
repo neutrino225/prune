@@ -33,30 +33,46 @@ struct WorktreeScanner: ItemScanner {
             }
         }
 
-        var items: [Item] = []
-        var registered = Set<String>()
-        for (_, repository) in repositories.sorted(by: { $0.key < $1.key }) {
-            try Task.checkCancellation()
+        // Ask every repository for its worktrees at once, then check the worktrees
+        // themselves a few at a time: each one costs several git calls and a size walk.
+        struct Job: Sendable {
+            var repository: URL
+            var entry: WorktreeEntry
+            var defaults: [String]
+        }
+        struct Listing: Sendable {
+            var jobs: [Job] = []
+            var registered: [String] = []
+            var orphans: [URL] = []
+        }
+        let ordered = repositories.sorted { $0.key < $1.key }.map(\.value)
+        let listings = try await concurrentMap(ordered, width: 8) { repository -> Listing in
+            var result = Listing()
             let listing = try await git(repository, ["worktree", "list", "--porcelain"], context)
-            guard listing.succeeded else { continue }
+            guard listing.succeeded else { return result }
             let entries = WorktreeParser.parse(listing.stdout)
             let linked = entries.dropFirst().filter { !$0.isBare }
-            entries.forEach { registered.insert(SafetyPolicy.canonical(URL(fileURLWithPath: $0.path))) }
+            result.registered = entries.map { SafetyPolicy.canonical(URL(fileURLWithPath: $0.path)) }
             if !linked.isEmpty {
                 let defaults = try await defaultBranches(of: repository, context)
-                for entry in linked {
-                    items.append(try await item(for: entry, in: repository, defaults: defaults, context))
-                }
+                result.jobs = linked.map { Job(repository: repository, entry: $0, defaults: defaults) }
             }
             for folder in Self.repositoryFolders {
-                orphans += FileProbe.subdirectories(of: repository.appendingPathComponent(folder))
+                result.orphans += FileProbe.subdirectories(of: repository.appendingPathComponent(folder))
             }
+            return result
         }
 
-        for orphan in orphans where !Self.isRegistered(orphan, registered) {
-            try Task.checkCancellation()
-            let usage = try DiskSizer.measure(orphan)
-            guard usage.bytes > 0 else { continue }
+        let registered = Set(listings.flatMap(\.registered))
+        orphans += listings.flatMap(\.orphans)
+        var items = try await concurrentMap(listings.flatMap(\.jobs), width: 6) { job in
+            try await item(for: job.entry, in: job.repository, defaults: job.defaults, context)
+        }
+
+        let unregistered = orphans.filter { !Self.isRegistered($0, registered) }
+        let usage = try await DiskSizer.measureAll(unregistered, width: 6)
+        for orphan in unregistered {
+            guard let usage = usage[orphan], usage.bytes > 0 else { continue }
             items.append(orphanItem(orphan, usage: usage, context))
         }
         return ScanResult(items: items)

@@ -58,9 +58,21 @@ enum FileProbe {
 
     /// Real (non-symlink) subdirectories, hidden ones included.
     static func subdirectories(of url: URL) -> [URL] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        return names.sorted()
-            .map { url.appendingPathComponent($0, isDirectory: true) }
-            .filter(isRealDirectory)
+        // One directory read gives each child's type, so nothing is checked per child.
+        guard let directory = opendir(url.path) else { return [] }
+        defer { closedir(directory) }
+        var names: [String] = []
+        while let entry = readdir(directory) {
+            let type = entry.pointee.d_type
+            guard type == DT_DIR || type == DT_UNKNOWN else { continue }
+            let name = withUnsafePointer(to: &entry.pointee.d_name) {
+                $0.withMemoryRebound(to: CChar.self, capacity: Int(entry.pointee.d_namlen) + 1) { String(cString: $0) }
+            }
+            if name == "." || name == ".." { continue }
+            // Some file systems don't report the type; check those the slow way.
+            if type == DT_UNKNOWN, !isRealDirectory(url.appendingPathComponent(name)) { continue }
+            names.append(name)
+        }
+        return names.sorted().map { url.appendingPathComponent($0, isDirectory: true) }
     }
 }

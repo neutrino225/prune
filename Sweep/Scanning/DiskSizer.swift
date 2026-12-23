@@ -8,50 +8,45 @@ struct DiskUsage: Sendable, Equatable {
 
 /// Allocated size on disk. Never follows symlinks; hard links count once per walk.
 enum DiskSizer {
-    private static let keys: [URLResourceKey] = [
-        .totalFileAllocatedSizeKey, .isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey,
-        .contentModificationDateKey, .linkCountKey, .fileResourceIdentifierKey,
-    ]
+    private struct FileID: Hashable {
+        var device: Int32
+        var inode: UInt64
+    }
 
     static func measure(_ url: URL, ignoringDatesIn ignored: Set<String> = [".git", "node_modules"]) throws -> DiskUsage {
         var usage = DiskUsage()
-        guard let root = try? url.resourceValues(forKeys: Set(keys)) else { return usage }
-        if root.isDirectory != true || root.isSymbolicLink == true {
-            usage.bytes = Int64(root.totalFileAllocatedSize ?? 0)
-            usage.newest = root.contentModificationDate
+        var root = stat()
+        guard lstat(url.path, &root) == 0 else { return usage }
+        usage.newest = Date(timeIntervalSince1970: Double(root.st_mtimespec.tv_sec))
+        guard (root.st_mode & S_IFMT) == S_IFDIR else {
+            usage.bytes = Int64(root.st_blocks) * 512
             return usage
         }
-        usage.newest = root.contentModificationDate
-        guard let enumerator = FileManager.default.enumerator(
-            at: url, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true })
-        else { return usage }
 
-        var seenLinks = Set<AnyHashable>()
-        var visited = 0
+        let ignoredNames = FileWalk.Names(ignored)
+        var seenLinks = Set<FileID>()
         var ignoredLevel: Int?
-        while let entry = enumerator.nextObject() as? URL {
-            visited += 1
-            if visited % 512 == 0 { try Task.checkCancellation() }
-            if let level = ignoredLevel, enumerator.level <= level { ignoredLevel = nil }
-            if ignoredLevel == nil, ignored.contains(entry.lastPathComponent) { ignoredLevel = enumerator.level }
+        var bytes: Int64 = 0
+        var newest = usage.newest ?? .distantPast
+        try FileWalk.walk(url) { entry in
+            if let level = ignoredLevel, entry.level <= level { ignoredLevel = nil }
+            if ignoredLevel == nil, entry.isNamed(in: ignoredNames) { ignoredLevel = entry.level }
+            if ignoredLevel == nil, entry.modified > newest { newest = entry.modified }
 
-            guard let values = try? entry.resourceValues(forKeys: Set(keys)) else { continue }
-            if ignoredLevel == nil, let date = values.contentModificationDate, date > (usage.newest ?? .distantPast) {
-                usage.newest = date
+            if entry.isRegularFile, entry.status.st_nlink > 1,
+               !seenLinks.insert(FileID(device: entry.status.st_dev, inode: entry.status.st_ino)).inserted {
+                return .descend
             }
-            if values.isRegularFile == true, (values.linkCount ?? 1) > 1,
-               let identifier = values.fileResourceIdentifier as? NSObject,
-               !seenLinks.insert(AnyHashable(identifier)).inserted {
-                continue
-            }
-            usage.bytes += Int64(values.totalFileAllocatedSize ?? 0)
+            bytes += entry.allocatedBytes
+            return .descend
         }
-        try Task.checkCancellation()
+        usage.bytes = bytes
+        usage.newest = newest
         return usage
     }
 
     /// Measures several folders, a few at a time.
-    static func measureAll(_ urls: [URL], width: Int = 4) async throws -> [URL: DiskUsage] {
+    static func measureAll(_ urls: [URL], width: Int = 8) async throws -> [URL: DiskUsage] {
         try await withThrowingTaskGroup(of: (URL, DiskUsage).self) { group in
             var pending = urls.makeIterator()
             var results: [URL: DiskUsage] = [:]
