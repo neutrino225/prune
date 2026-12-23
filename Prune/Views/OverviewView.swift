@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OverviewView: View {
     let model: AppModel
+    @State private var showHistory = false
 
     var body: some View {
         Group {
@@ -16,20 +17,30 @@ struct OverviewView: View {
             }
         }
         .navigationTitle("Overview")
+        .sheet(isPresented: $showHistory) {
+            HistorySheet(history: model.history) { showHistory = false }
+        }
     }
 
     private var results: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 24) {
                 header
                 if let disk = model.disk {
                     CapacityBar(disk: disk, shares: model.shares)
+                }
+                SummaryTiles(model: model) { showHistory = true }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 330), spacing: 16, alignment: .top)], spacing: 16) {
+                    AgentsCard(model: model)
+                    TrendCard(model: model) { showHistory = true }
+                    AgeCard(model: model)
+                    ProjectsCard(model: model)
                 }
                 RecommendedSection(model: model)
                 categories
             }
             .padding(28)
-            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: 920, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }

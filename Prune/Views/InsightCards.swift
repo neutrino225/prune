@@ -1,0 +1,366 @@
+import Charts
+import SwiftUI
+
+/// A titled card with a one-line takeaway, its content, and its actions along the bottom.
+private struct InsightCard<Content: View, Actions: View>: View {
+    let title: String
+    let takeaway: String
+    @ViewBuilder var content: Content
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.sectionHeadline).accessibilityAddTraits(.isHeader)
+                Text(takeaway)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            content
+            Spacer(minLength: 0)
+            HStack(spacing: 8) { actions }
+        }
+        .frame(maxWidth: .infinity, minHeight: 250, alignment: .topLeading)
+        .card()
+    }
+}
+
+/// A row with a name, a size, and a bar split into Safe (solid) and the rest (faded).
+private struct SplitBarRow: View {
+    let name: String
+    let detail: String
+    let bytes: Int64
+    let safeBytes: Int64
+    let largest: Int64
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                Text(detail).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 8)
+                Text(bytes.byteText).monospacedDigit()
+            }
+            GeometryReader { proxy in
+                let scale = proxy.size.width / CGFloat(max(largest, 1))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.wash)
+                    Capsule().fill(Color.ink.opacity(0.35)).frame(width: max(CGFloat(bytes) * scale, 4))
+                    if safeBytes > 0 {
+                        Capsule().fill(Color.ink).frame(width: max(CGFloat(safeBytes) * scale, 4))
+                    }
+                }
+            }
+            .frame(height: 7)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(detail), \(bytes.byteText), of which \(safeBytes.byteText) is safe to remove")
+    }
+}
+
+private struct BarLegend: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            key("Safe", opacity: 1)
+            key("Review or has work", opacity: 0.35)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+    }
+
+    private func key(_ text: String, opacity: Double) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2).fill(Color.ink.opacity(opacity)).frame(width: 8, height: 8)
+            Text(text)
+        }
+    }
+}
+
+// MARK: - Tiles
+
+struct SummaryTiles: View {
+    let model: AppModel
+    let showHistory: () -> Void
+
+    var body: some View {
+        let removable = model.allItems.filter(\.isRemovable)
+        let safe = removable.filter { $0.risk == .safe }
+        let rest = removable.filter { $0.risk != .safe }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 16, alignment: .top)], spacing: 16) {
+            tile(risk: .safe, title: "Safe to remove", bytes: safe.dedupedSize,
+                 note: "\(safe.count) \(safe.count == 1 ? "item" : "items"), ready when you are") {
+                Button("Free Up \(model.checkedSize.byteText)…") { model.requestClean() }
+                    .buttonStyle(SolidButtonStyle())
+                    .disabled(!model.canClean)
+            }
+            tile(risk: .review, title: "Worth a look", bytes: max(model.reclaimable - safe.dedupedSize, 0),
+                 note: "\(rest.count) \(rest.count == 1 ? "item needs" : "items need") a glance first") {
+                Button("Review Items") { model.sidebar = .category(largestCategory(of: rest)) }
+                    .disabled(rest.isEmpty)
+            }
+            tile(risk: nil, title: "Freed with Prune", bytes: model.history.totalFreed, note: historyNote) {
+                Button("See History", action: showHistory).disabled(model.history.cleans.isEmpty)
+            }
+        }
+    }
+
+    private var historyNote: String {
+        let cleans = model.history.cleans
+        guard let last = cleans.last else { return "Nothing yet. Your clean-ups will add up here." }
+        return "\(cleans.count) \(cleans.count == 1 ? "clean-up" : "clean-ups"), the last "
+            + last.date.formatted(.relative(presentation: .named))
+    }
+
+    private func largestCategory(of items: [Item]) -> ItemCategory {
+        Dictionary(grouping: items, by: \.category)
+            .max { $0.value.dedupedSize < $1.value.dedupedSize }?.key ?? .worktrees
+    }
+
+    private func tile(
+        risk: Risk?, title: String, bytes: Int64, note: String, @ViewBuilder action: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                if let risk { RiskDot(risk: risk) }
+                Text(title).font(.sectionHeadline)
+            }
+            Text(bytes.byteText)
+                .font(.system(.title, weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            action()
+        }
+        .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+        .card()
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Cards
+
+struct AgentsCard: View {
+    let model: AppModel
+
+    var body: some View {
+        let worktrees = model.items[.worktrees] ?? []
+        let groups = Insights.agents(worktrees)
+        let agentMade = groups.filter(\.isAgent)
+        let safeIDs = agentMade.flatMap(\.safeIDs)
+        let safeBytes = agentMade.reduce(0) { $0 + $1.safeBytes }
+        InsightCard(title: "Coding agents", takeaway: takeaway(groups, total: worktrees.count, safe: safeIDs.count)) {
+            if groups.isEmpty {
+                Text("No worktrees found.").foregroundStyle(.secondary)
+            } else {
+                VStack(spacing: 11) {
+                    ForEach(groups) { group in
+                        SplitBarRow(
+                            name: group.name, detail: "\(group.count) \(group.count == 1 ? "worktree" : "worktrees")",
+                            bytes: group.bytes, safeBytes: group.safeBytes, largest: groups.map(\.bytes).max() ?? 1)
+                    }
+                }
+                BarLegend()
+            }
+        } actions: {
+            Button("Review All") { model.sidebar = .category(.worktrees) }.disabled(worktrees.isEmpty)
+            if !safeIDs.isEmpty {
+                Button("Remove \(safeIDs.count) Safe (\(safeBytes.byteText))…") { model.requestClean(only: safeIDs) }
+                    .buttonStyle(SolidButtonStyle())
+                    .disabled(model.isScanning || model.isCleaning)
+            }
+        }
+    }
+
+    private func takeaway(_ groups: [AgentGroup], total: Int, safe: Int) -> String {
+        let made = groups.filter(\.isAgent).reduce(0) { $0 + $1.count }
+        guard total > 0 else { return "Worktrees that Claude Code, Cursor and Codex create show up here." }
+        guard made > 0 else { return "None of your \(total) worktrees were made by a coding agent." }
+        let lead = "\(made) of your \(total) worktrees were made by an agent."
+        return safe > 0 ? "\(lead) \(safe) \(safe == 1 ? "is" : "are") finished and safe to remove." : lead
+    }
+}
+
+struct TrendCard: View {
+    let model: AppModel
+    let showHistory: () -> Void
+
+    var body: some View {
+        let samples = model.history.samples.filter { Date.now.timeIntervalSince($0.date) <= 30 * 86_400 }
+        InsightCard(title: "Free space, last 30 days", takeaway: takeaway) {
+            if samples.count < 2 {
+                VStack(spacing: 6) {
+                    Image(systemName: "chart.xyaxis.line").font(.title2).foregroundStyle(.secondary)
+                    Text("Prune notes your free space each time you scan. The chart fills in over the next few days.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, minHeight: 130)
+            } else {
+                Chart {
+                    ForEach(samples, id: \.date) { sample in
+                        LineMark(x: .value("Day", sample.date), y: .value("Free", gigabytes(sample.free)))
+                            .foregroundStyle(Color.ink)
+                            .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round))
+                    }
+                    ForEach(model.history.cleans.filter { Date.now.timeIntervalSince($0.date) <= 30 * 86_400 }) { clean in
+                        RuleMark(x: .value("Clean-up", clean.date))
+                            .foregroundStyle(Color.ink.opacity(0.35))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    }
+                }
+                .chartYScale(domain: domain(samples))
+                .chartYAxis { AxisMarks { value in
+                    AxisGridLine().foregroundStyle(Color.hairline)
+                    AxisValueLabel { if let amount = value.as(Double.self) { Text("\(Int(amount)) GB") } }
+                } }
+                .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                } }
+                .frame(height: 130)
+                .accessibilityLabel("Free space at each scan over the last 30 days")
+                Text("Dashed lines are clean-ups with Prune.").font(.caption).foregroundStyle(.secondary)
+            }
+        } actions: {
+            Button("See History", action: showHistory).disabled(model.history.cleans.isEmpty)
+        }
+    }
+
+    private func gigabytes(_ bytes: Int64) -> Double { Double(bytes) / 1_000_000_000 }
+
+    /// A little room above and below the line, so small changes are visible.
+    private func domain(_ samples: [SpaceSample]) -> ClosedRange<Double> {
+        let values = samples.map { gigabytes($0.free) }
+        let low = values.min() ?? 0, high = values.max() ?? 1
+        let margin = max((high - low) * 0.25, 1)
+        return max(low - margin, 0)...(high + margin)
+    }
+
+    private var takeaway: String {
+        guard let trend = Insights.trend(model.history.samples) else {
+            return model.disk.map { "\($0.free.byteText) free right now." } ?? "How quickly your disk fills up."
+        }
+        guard trend.bytesPerDay >= 50_000_000 else { return "Your free space has held steady." }
+        let rate = "You lose about \(Int64(trend.bytesPerDay).byteText) a day."
+        guard let days = trend.daysUntilFull else { return rate }
+        let weeks = Int((days / 7).rounded())
+        return weeks > 26 ? rate : "\(rate) At this pace the disk is full in about \(max(weeks, 1)) \(weeks <= 1 ? "week" : "weeks")."
+    }
+}
+
+struct AgeCard: View {
+    let model: AppModel
+
+    var body: some View {
+        let buckets = Insights.ages(model.allItems)
+        let old = buckets.suffix(2).reduce(0) { $0 + $1.bytes }
+        let oldSafe = Insights.oldSafeIDs(model.allItems)
+        let oldSafeBytes = model.allItems.filter { oldSafe.contains($0.id) }.dedupedSize
+        InsightCard(
+            title: "How long it has sat there",
+            takeaway: old > 0 ? "\(old.byteText) hasn’t been touched in over a month." : "Nothing here is older than a month."
+        ) {
+            Chart(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
+                BarMark(x: .value("Age", bucket.label), y: .value("Size", Double(bucket.bytes) / 1_000_000_000))
+                    .foregroundStyle(Color.ink.opacity(0.3 + 0.23 * Double(index)))
+                    .cornerRadius(5)
+                    .annotation(position: .top) {
+                        Text(bucket.bytes.byteText).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }
+            }
+            .chartYAxis(.hidden)
+            .chartXAxis { AxisMarks { _ in AxisValueLabel() } }
+            .chartXScale(domain: Insights.ageLabels)
+            .frame(height: 140)
+            .accessibilityLabel("Removable space by how long ago it was last used")
+        } actions: {
+            if oldSafe.isEmpty {
+                Button("Review Dependencies") { model.sidebar = .category(.dependencies) }
+            } else {
+                Button("Free Up \(oldSafeBytes.byteText) of Old Safe Items…") { model.requestClean(only: oldSafe) }
+                    .disabled(model.isScanning || model.isCleaning)
+            }
+        }
+    }
+}
+
+struct ProjectsCard: View {
+    let model: AppModel
+
+    var body: some View {
+        let projects = Insights.projects(model.items)
+        InsightCard(title: "Biggest projects", takeaway: "Where the removable space is, by project.") {
+            if projects.isEmpty {
+                Text("No projects with removable space.").foregroundStyle(.secondary)
+            } else {
+                VStack(spacing: 11) {
+                    ForEach(projects) { project in
+                        SplitBarRow(name: project.name, detail: project.detail, bytes: project.bytes,
+                                    safeBytes: project.safeBytes, largest: projects.first?.bytes ?? 1)
+                    }
+                }
+            }
+        } actions: {
+            if let top = projects.first {
+                Button("Review \(top.name)") { model.review(project: top) }
+            }
+        }
+    }
+}
+
+// MARK: - History
+
+struct HistorySheet: View {
+    let history: History
+    let done: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(history.totalFreed.byteText) freed").font(.displayTitle).monospacedDigit()
+                Text("Everything Prune has removed on this Mac.").foregroundStyle(.secondary)
+            }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(history.cleans.reversed()) { clean in
+                        DisclosureGroup {
+                            ForEach(Array(clean.entries.enumerated()), id: \.offset) { _, entry in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(entry.title).lineLimit(1).truncationMode(.middle)
+                                        Text(entry.subtitle.isEmpty ? entry.category.title : entry.subtitle)
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text(entry.freed.byteText).monospacedDigit().foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        } label: {
+                            HStack {
+                                Text(clean.date.formatted(date: .abbreviated, time: .shortened))
+                                Text("\(clean.entries.count) \(clean.entries.count == 1 ? "item" : "items")")
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text((clean.freed + clean.trashed).byteText).monospacedDigit().fontWeight(.medium)
+                            }
+                            .padding(.vertical, 6)
+                        }
+                        Rectangle().fill(Color.hairline).frame(height: 1)
+                    }
+                }
+            }
+            .frame(height: 300)
+            HStack {
+                Spacer()
+                Button("Done", action: done).buttonStyle(SolidButtonStyle()).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 520)
+    }
+}

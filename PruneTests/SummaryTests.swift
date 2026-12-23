@@ -73,3 +73,61 @@ struct StoreTests {
         #expect(store.loadHistory().totalFreed == 15)
     }
 }
+
+struct InsightsTests {
+    private func item(
+        _ id: String, _ category: ItemCategory = .worktrees, path: String, size: Int64, risk: Risk = .safe,
+        subtitle: String = "app", daysOld: Double = 1
+    ) -> Item {
+        Item(id: id, category: category, title: id, subtitle: subtitle, path: URL(fileURLWithPath: path), size: size,
+             modified: Date.now.addingTimeInterval(-daysOld * 86_400), risk: risk, status: "", reason: "", cost: "",
+             action: .delete(URL(fileURLWithPath: path)))
+    }
+
+    @Test func groupsWorktreesByWhoMadeThem() {
+        let groups = Insights.agents([
+            item("a", path: "/r/app/.claude/worktrees/a", size: 10),
+            item("b", path: "/r/app/.claude/worktrees/b", size: 5, risk: .hasWork),
+            item("c", path: "/Users/me/.cursor/worktrees/app/c", size: 30),
+            item("d", path: "/r/app-feature", size: 100),
+        ])
+        #expect(groups.map(\.name) == ["Cursor", "Claude Code", "Made by you"])
+        #expect(groups[1].count == 2)
+        #expect(groups[1].bytes == 15)
+        #expect(groups[1].safeIDs == ["a"])
+    }
+
+    @Test func agesCountNestedFoldersOnce() {
+        let buckets = Insights.ages([
+            item("w", path: "/r/w", size: 100, daysOld: 45),
+            item("n", .dependencies, path: "/r/w/node_modules", size: 60, daysOld: 45),
+            item("fresh", .dependencies, path: "/r/x/node_modules", size: 7, daysOld: 2),
+        ])
+        #expect(buckets.map(\.bytes) == [7, 0, 100, 0])
+    }
+
+    @Test func projectsAreRankedBySize() {
+        let projects = Insights.projects([
+            .worktrees: [item("w", path: "/r/w", size: 100, subtitle: "shop")],
+            .dependencies: [
+                item("n", .dependencies, path: "/r/w/node_modules", size: 60, subtitle: "shop"),
+                item("t", .dependencies, path: "/r/tool/target", size: 500, risk: .review, subtitle: "tool"),
+            ],
+        ])
+        #expect(projects.map(\.name) == ["tool", "shop"])
+        #expect(projects[0].category == .dependencies)
+        #expect(projects[1].bytes == 100)
+        #expect(projects[1].detail == "1 worktree")
+    }
+
+    @Test func trendIgnoresCleanUps() throws {
+        let day = 86_400.0
+        let now = Date.now
+        let samples = [(-4.0, 100), (-3, 90), (-2, 130), (0, 110)].map {
+            SpaceSample(date: now.addingTimeInterval($0.0 * day), free: Int64($0.1))
+        }
+        let trend = try #require(Insights.trend(samples, now: now))
+        #expect(abs(trend.bytesPerDay - 7.5) < 0.01)
+        #expect(Insights.trend(Array(samples.suffix(1)), now: now) == nil)
+    }
+}

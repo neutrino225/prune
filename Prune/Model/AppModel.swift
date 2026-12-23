@@ -284,6 +284,20 @@ final class AppModel {
         showCleanSheet = true
     }
 
+    /// Opens the confirmation sheet for exactly these items, replacing the current ticks.
+    func requestClean(only ids: [String]) {
+        guard !isScanning, !isCleaning else { return }
+        checked = []
+        setChecked(true, ids: ids)
+        requestClean()
+    }
+
+    /// Shows one project's items in the category that holds most of them.
+    func review(project: ProjectTotal) {
+        sidebar = .category(project.category)
+        searchText = project.name
+    }
+
     /// `confirmed` holds the IDs of Has-work items the user agreed to in the sheet.
     func clean(confirmed: Set<String>) {
         guard !isCleaning else { return }
