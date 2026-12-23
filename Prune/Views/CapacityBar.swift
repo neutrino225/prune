@@ -16,12 +16,8 @@ struct CapacityBar: View {
     private var segments: [Segment] {
         let used = max(disk.total - disk.free, 0)
         let reclaimable = shares.reduce(Int64(0)) { $0 + $1.bytes }
-        // Largest first, so neighbouring shades are easy to tell apart.
-        let ordered = shares.sorted { $0.bytes > $1.bytes }
-        var result = ordered.enumerated().map { index, share in
-            Segment(id: share.category.title, bytes: share.bytes,
-                    style: AnyShapeStyle(Color.ink.opacity(max(1 - Double(index) * 0.16, 0.18))))
-        }
+        // One solid block: the split by category is listed under "Where it is".
+        var result = [Segment(id: "Can be freed", bytes: reclaimable, style: AnyShapeStyle(Color.ink))]
         result.append(Segment(id: "Everything else", bytes: max(used - reclaimable, 0),
                               style: AnyShapeStyle(.tertiary)))
         result.append(Segment(id: "Free", bytes: disk.free, style: AnyShapeStyle(.quinary)))
@@ -48,16 +44,16 @@ struct CapacityBar: View {
             }
             .accessibilityHidden(true)
 
-            FlowLayout(spacing: 18, lineSpacing: 6) {
+            FlowLayout(spacing: 28, lineSpacing: 8) {
                 ForEach(segments) { segment in
-                    HStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 2).fill(segment.style).frame(width: 8, height: 8)
+                    HStack(spacing: 7) {
+                        Circle().fill(segment.style).frame(width: 9, height: 9)
+                            .overlay { Circle().strokeBorder(Color.hairline) }
                             .accessibilityHidden(true)
-                        Text(segment.id)
-                        Text(segment.bytes.byteText).monospacedDigit()
+                        Text(segment.id).foregroundStyle(.secondary)
+                        Text(segment.bytes.byteText).monospacedDigit().fontWeight(.medium)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.callout)
                     .accessibilityElement(children: .combine)
                 }
             }
