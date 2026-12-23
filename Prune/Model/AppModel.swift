@@ -13,9 +13,19 @@ enum SidebarSelection: Hashable {
 
 /// Progress and results of one clean, shown in the sheet.
 struct CleanRun {
-    var total: Int
+    /// Everything being removed, in the order the cleaner works through it.
+    var queue: [Item]
     var outcomes: [CleanOutcome] = []
     var finished = false
+
+    var total: Int { queue.count }
+    /// The item being removed right now.
+    var current: Item? {
+        guard !finished else { return nil }
+        let done = Set(outcomes.map(\.id))
+        return queue.first { !done.contains($0.id) }
+    }
+    func outcome(for item: Item) -> CleanOutcome? { outcomes.first { $0.id == item.id } }
 
     var freed: Int64 { outcomes.filter { !$0.trashed }.reduce(0) { $0 + $1.freed } }
     var trashed: Int64 { outcomes.filter(\.trashed).reduce(0) { $0 + $1.freed } }
@@ -223,7 +233,9 @@ final class AppModel {
         guard !ids.isEmpty else { return }
         let options = CleanOptions(moveToTrash: settings.moveToTrash, confirmedHasWork: confirmed)
         let affected = Set(selected.map(\.category))
-        cleanRun = CleanRun(total: ids.count)
+        let wanted = Set(ids)
+        cleanRun = CleanRun(queue: selected.filter { wanted.contains($0.id) }
+            .sorted { ($0.order, $0.id) < ($1.order, $1.id) })
 
         Task { [cleaner] in
             let outcomes = await cleaner.clean(ids: ids, options: options) { outcome in
