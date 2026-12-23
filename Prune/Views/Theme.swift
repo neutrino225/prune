@@ -12,6 +12,22 @@ extension Color {
     static var hairline: Color { .primary.opacity(0.12) }
 }
 
+/// Every gap and inset in the app comes from this scale: 2, 4, 6, 8, 12, 16, 20, 24.
+enum Space {
+    /// Between a label and its dot or icon.
+    static let tight: CGFloat = 6
+    /// Between lines that belong together.
+    static let small: CGFloat = 8
+    /// Between rows, and between a heading and its content.
+    static let medium: CGFloat = 12
+    /// Inside cards, and between cards.
+    static let card: CGFloat = 16
+    /// Around the content of a sheet.
+    static let sheet: CGFloat = 20
+    /// Around the content of a window, and between its sections.
+    static let page: CGFloat = 24
+}
+
 /// Headings are bold system type; body, tables and controls stay standard.
 extension Font {
     static let displayTitle = Font.system(.largeTitle, weight: .bold)
@@ -47,7 +63,7 @@ struct SolidButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.semibold)
             .foregroundStyle(Color.onInk)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color.ink.opacity(configuration.isPressed ? 0.75 : 1),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -65,7 +81,7 @@ struct QuietButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.medium)
             .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color.ink.opacity(configuration.isPressed ? 0.2 : 0.1),
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -106,7 +122,7 @@ struct OutlineButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.semibold)
             .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(Color.ink.opacity(configuration.isPressed ? 0.1 : 0), in: shape)
             .overlay(shape.strokeBorder(Color.ink, lineWidth: 1.5))
@@ -122,7 +138,7 @@ private struct CardModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
-            .padding(18)
+            .padding(Space.card)
             .background(Color.wash, in: shape)
             .overlay {
                 if contrast == .increased { shape.stroke(Color.primary) }
@@ -179,7 +195,7 @@ struct EmptyState<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             SymbolBadge(symbol: symbol, size: 56)
             Text(title)
                 .font(.sectionTitle)

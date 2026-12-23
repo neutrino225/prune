@@ -165,8 +165,8 @@ struct CategoryTableView: View {
                 }
                 Spacer()
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             Divider()
         }
         .background(.bar)
@@ -186,7 +186,7 @@ struct CategoryTableView: View {
             }
             .foregroundStyle(isOn ? Color.onInk : Color.ink)
             .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .padding(.vertical, 6)
             .background(isOn ? Color.ink : Color.ink.opacity(0.08), in: Capsule())
             .contentShape(Capsule())
         }
@@ -202,14 +202,14 @@ struct CategoryTableView: View {
         let safe = rows.filter { $0.isRemovable && $0.risk == .safe }
         return VStack(spacing: 0) {
             Divider()
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if category == .largeFolders {
                     Text("View only · \(all.count) folders · \(all.dedupedSize.byteText)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                     Spacer()
                 } else {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(selected.isEmpty ? "Nothing selected" : "\(selected.dedupedSize.byteText) selected")
                             .fontWeight(.semibold)
                             .monospacedDigit()
@@ -250,7 +250,7 @@ struct StatusLabel: View {
     let item: Item
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             if item.isRemovable {
                 RiskDot(risk: item.risk)
             } else {

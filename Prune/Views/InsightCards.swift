@@ -10,7 +10,7 @@ private struct InsightCard<Content: View, Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.sectionHeadline).accessibilityAddTraits(.isHeader)
                 Text(takeaway)
                     .font(.callout)
@@ -66,7 +66,7 @@ private struct SplitBarRow: View {
     @State private var shown = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Text(detail).foregroundStyle(.secondary).lineLimit(1)
@@ -96,7 +96,7 @@ private struct SplitBarRow: View {
 
 private struct BarLegend: View {
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             key("Safe", opacity: 1)
             key("Review or has work", opacity: 0.35)
         }
@@ -106,7 +106,7 @@ private struct BarLegend: View {
     }
 
     private func key(_ text: String, opacity: Double) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 2).fill(Color.ink.opacity(opacity)).frame(width: 8, height: 8)
             Text(text)
         }
@@ -226,7 +226,7 @@ struct AgentsCard: View {
             if groups.isEmpty {
                 Text("No worktrees found.").foregroundStyle(.secondary)
             } else {
-                VStack(spacing: 11) {
+                VStack(spacing: 12) {
                     ForEach(groups) { group in
                         SplitBarRow(
                             name: group.name, detail: "\(group.count) \(group.count == 1 ? "worktree" : "worktrees")",
@@ -288,7 +288,7 @@ struct TrendCard: View {
                             .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                                 Text("\(near.free.byteText) free, \(near.date.formatted(.dateTime.day().month(.abbreviated)))")
                                     .font(.caption).monospacedDigit()
-                                    .padding(.horizontal, 6).padding(.vertical, 3)
+                                    .padding(.horizontal, 6).padding(.vertical, 4)
                                     .background(Color.onInk, in: RoundedRectangle(cornerRadius: 5))
                             }
                     }
@@ -387,7 +387,7 @@ struct ProjectsCard: View {
             if projects.isEmpty {
                 Text("No projects with removable space.").foregroundStyle(.secondary)
             } else {
-                VStack(spacing: 11) {
+                VStack(spacing: 12) {
                     ForEach(projects) { project in
                         SplitBarRow(name: project.name, detail: project.detail, bytes: project.bytes,
                                     safeBytes: project.safeBytes, largest: projects.first?.bytes ?? 1)
@@ -420,7 +420,7 @@ struct HistorySheet: View {
                         DisclosureGroup {
                             ForEach(Array(clean.entries.enumerated()), id: \.offset) { _, entry in
                                 HStack {
-                                    VStack(alignment: .leading, spacing: 1) {
+                                    VStack(alignment: .leading, spacing: 2) {
                                         Text(entry.title).lineLimit(1).truncationMode(.middle)
                                         Text(entry.subtitle.isEmpty ? entry.category.title : entry.subtitle)
                                             .font(.caption).foregroundStyle(.secondary)
@@ -450,7 +450,7 @@ struct HistorySheet: View {
                 Button("Done", action: done).buttonStyle(SolidButtonStyle()).keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20)
+        .padding(Space.sheet)
         .frame(width: 520)
     }
 }

@@ -20,56 +20,30 @@ struct CleanSheet: View {
     private var confirmation: some View {
         let plan = CleanConfirmation(selected: model.checkedItems, includeHasWork: includeHasWork,
                                      moveToTrash: model.settings.moveToTrash)
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: Space.card) {
+            VStack(alignment: .leading, spacing: Space.tight) {
                 Text(plan.title).font(.sectionTitle).monospacedDigit().accessibilityAddTraits(.isHeader)
                 Text(plan.consequence)
-                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            List {
-                if !plan.regular.isEmpty {
-                    Section {
-                        ForEach(plan.regular) { item in
-                            row(item, detail: "\(item.category.title) · \(item.subtitle). \(item.cost)")
-                        }
-                    } header: {
-                        HStack(spacing: 6) {
-                            RiskDot(risk: .safe)
-                            Text("These items will be deleted · \(plan.regular.dedupedSize.byteText)")
-                        }
-                    }
-                }
-                if !plan.hasWork.isEmpty {
-                    Section {
-                        ForEach(plan.hasWork) { item in
-                            row(item, detail: "\(item.subtitle) · \(item.reason)")
-                        }
-                    } header: {
-                        HStack(spacing: 6) {
-                            RiskDot(risk: .hasWork)
-                            Text(includeHasWork ? "Your work · will be deleted" : "Your work · Prune keeps these unless you add them")
-                        }
-                        .foregroundStyle(.primary)
-                    }
-                }
+            // Short lists show whole; long ones scroll inside the card.
+            ViewThatFits(in: .vertical) {
+                items(plan)
+                ScrollView { items(plan) }
             }
-            .listStyle(.inset)
-            .scrollContentBackground(.hidden)
-            .frame(height: 260)
-            .card()
+            .frame(maxHeight: 400)
+            .padding(.horizontal, Space.card)
+            .padding(.vertical, Space.small)
+            .background(Color.wash, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             if !plan.hasWork.isEmpty {
                 Toggle("Also delete the \(plan.hasWork.count) with your work. You can’t get that work back.",
                        isOn: $includeHasWork)
             }
 
-            HStack {
-                Text("\(plan.size.byteText) selected")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            HStack(spacing: Space.small) {
                 Spacer()
                 // Cancel is the default button; the destructive one never is.
                 Button("Cancel", role: .cancel) { model.dismissCleanSheet() }
@@ -82,23 +56,56 @@ struct CleanSheet: View {
                 .disabled(plan.cleaning.isEmpty)
             }
         }
-        .padding(20)
+        .padding(Space.sheet)
         .onExitCommand { model.dismissCleanSheet() }
     }
 
-    private func row(_ item: Item, detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Image(systemName: item.category.symbol)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                Text(item.title).lineLimit(1).truncationMode(.middle)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+    private func items(_ plan: CleanConfirmation) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !plan.regular.isEmpty {
+                header(.safe, "Will be deleted", trailing: plan.regular.dedupedSize.byteText)
+                ForEach(plan.regular) { item in
+                    row(item, detail: "\(item.category.title) · \(item.subtitle). \(item.cost)")
+                }
             }
+            if !plan.hasWork.isEmpty {
+                header(.hasWork, includeHasWork ? "Your work, will be deleted" : "Your work, kept unless you add it",
+                       trailing: plan.hasWork.dedupedSize.byteText)
+                ForEach(plan.hasWork) { item in
+                    row(item, detail: "\(item.subtitle) · \(item.reason)")
+                }
+            }
+        }
+    }
+
+    private func header(_ risk: Risk, _ title: String, trailing: String) -> some View {
+        HStack(spacing: Space.tight) {
+            RiskDot(risk: risk)
+            Text(title).fontWeight(.semibold)
             Spacer()
-            Text(item.size.byteText).monospacedDigit().foregroundStyle(.secondary)
+            Text(trailing).monospacedDigit().fontWeight(.semibold)
+        }
+        .font(.callout)
+        .padding(.vertical, Space.small)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func row(_ item: Item, detail: String) -> some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(Color.hairline).frame(height: 1)
+            HStack(alignment: .top, spacing: Space.medium) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                    Text(detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Text(item.size.byteText).monospacedDigit().foregroundStyle(.secondary)
+            }
+            .padding(.vertical, Space.small)
         }
         .help(item.path?.path ?? item.title)
         .accessibilityElement(children: .combine)

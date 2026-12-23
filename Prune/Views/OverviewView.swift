@@ -24,7 +24,7 @@ struct OverviewView: View {
 
     private var results: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: Space.page) {
                 header
                 if let disk = model.disk {
                     CapacityBar(disk: disk, shares: model.shares)
@@ -42,7 +42,7 @@ struct OverviewView: View {
                 }
                 categories
             }
-            .padding(28)
+            .padding(Space.page)
             .frame(maxWidth: 920, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -89,7 +89,7 @@ struct OverviewView: View {
     private var categories: some View {
         let scanned = ItemCategory.allCases.filter { model.states[$0] != nil }
         let shares = Dictionary(uniqueKeysWithValues: model.shares.map { ($0.category, $0) })
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             Text("Where it is").font(.sectionHeadline).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(scanned) { category in

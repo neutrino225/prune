@@ -6,7 +6,7 @@ struct CleanProgressView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             header
             if !run.finished {
                 GeometryReader { proxy in
@@ -34,7 +34,7 @@ struct CleanProgressView: View {
                     .disabled(!run.finished)
             }
         }
-        .padding(20)
+        .padding(Space.sheet)
         // A tap on the trackpad as the last item goes.
         .sensoryFeedback(.success, trigger: run.finished) { _, finished in finished }
     }
@@ -137,8 +137,8 @@ private struct QueueRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .opacity(outcome == nil && !isCurrent ? 0.45 : 1)
         .accessibilityElement(children: .combine)
     }

@@ -25,7 +25,7 @@ struct CapacityBar: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             GeometryReader { geometry in
                 let gaps = CGFloat(segments.count - 1) * 2
                 let sum = segments.reduce(Int64(0)) { $0 + $1.bytes }
@@ -44,9 +44,9 @@ struct CapacityBar: View {
             }
             .accessibilityHidden(true)
 
-            FlowLayout(spacing: 28, lineSpacing: 8) {
+            FlowLayout(spacing: 24, lineSpacing: 8) {
                 ForEach(segments) { segment in
-                    HStack(spacing: 7) {
+                    HStack(spacing: 8) {
                         Circle().fill(segment.style).frame(width: 9, height: 9)
                             .overlay { Circle().strokeBorder(Color.hairline) }
                             .accessibilityHidden(true)
