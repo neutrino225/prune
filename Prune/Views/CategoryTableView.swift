@@ -93,22 +93,22 @@ struct CategoryTableView: View {
                 Text(item.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     .help(item.path?.path ?? item.title)
             }
-            .width(min: 140, ideal: 240)
+            .width(min: 110, ideal: 240)
 
             TableColumn(category.contextColumnTitle, value: \.subtitle) { item in
                 Text(item.subtitle).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
             }
-            .width(min: 80, ideal: 150)
+            .width(min: 60, ideal: 150)
 
             TableColumn("Status", value: \.sortStatus) { item in
                 StatusLabel(item: item)
             }
-            .width(min: 125, ideal: 145)
+            .width(min: 108, ideal: 145)
 
             TableColumn("Age", value: \.sortDate) { item in
                 Text(item.ageText).monospacedDigit().foregroundStyle(.secondary)
             }
-            .width(min: 64, ideal: 84, max: 110)
+            .width(min: 52, ideal: 84, max: 110)
 
             TableColumn("Size", value: \.size) { item in
                 Text(item.size.byteText)
@@ -116,7 +116,7 @@ struct CategoryTableView: View {
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 70, ideal: 90, max: 130)
+            .width(min: 62, ideal: 90, max: 130)
         }
         .contextMenu(forSelectionType: String.self) { ids in
             let items = rows.filter { ids.contains($0.id) }

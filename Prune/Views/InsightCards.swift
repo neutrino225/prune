@@ -178,7 +178,7 @@ struct SummaryTiles: View {
         let cleans = model.history.cleans
         guard let last = cleans.last else { return "Nothing yet" }
         return "\(cleans.count) \(cleans.count == 1 ? "clean-up" : "clean-ups"), latest "
-            + last.date.formatted(.relative(presentation: .named))
+            + (Date.now.timeIntervalSince(last.date) < 3600 ? "just now" : last.date.formatted(.relative(presentation: .named)))
     }
 
     private func largestCategory(of items: [Item]) -> ItemCategory {
@@ -407,44 +407,24 @@ struct ProjectsCard: View {
 struct HistorySheet: View {
     let history: History
     let done: () -> Void
+    @State private var open: Set<UUID> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(history.totalFreed.byteText) freed").font(.displayTitle).monospacedDigit()
+        VStack(alignment: .leading, spacing: Space.card) {
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Text("\(history.totalFreed.byteText) freed").font(.sectionTitle).monospacedDigit()
+                    .accessibilityAddTraits(.isHeader)
                 Text("Everything Prune has removed on this Mac.").foregroundStyle(.secondary)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(history.cleans.reversed()) { clean in
-                        DisclosureGroup {
-                            ForEach(Array(clean.entries.enumerated()), id: \.offset) { _, entry in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(entry.title).lineLimit(1).truncationMode(.middle)
-                                        Text(entry.subtitle.isEmpty ? entry.category.title : entry.subtitle)
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Text(entry.freed.byteText).monospacedDigit().foregroundStyle(.secondary)
-                                }
-                                .padding(.vertical, 4)
-                            }
-                        } label: {
-                            HStack {
-                                Text(clean.date.formatted(date: .abbreviated, time: .shortened))
-                                Text("\(clean.entries.count) \(clean.entries.count == 1 ? "item" : "items")")
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Text((clean.freed + clean.trashed).byteText).monospacedDigit().fontWeight(.medium)
-                            }
-                            .padding(.vertical, 6)
-                        }
-                        Rectangle().fill(Color.hairline).frame(height: 1)
-                    }
-                }
+            // Short histories show whole; long ones scroll inside the card.
+            ViewThatFits(in: .vertical) {
+                cleans
+                ScrollView { cleans }
             }
-            .frame(height: 300)
+            .frame(maxHeight: 400)
+            .padding(.horizontal, Space.card)
+            .padding(.vertical, Space.small)
+            .background(Color.wash, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             HStack {
                 Spacer()
                 Button("Done", action: done).buttonStyle(SolidButtonStyle()).keyboardShortcut(.defaultAction)
@@ -452,5 +432,51 @@ struct HistorySheet: View {
         }
         .padding(Space.sheet)
         .frame(width: 520)
+        .onAppear { if let latest = history.cleans.last { open = [latest.id] } }
+    }
+
+    private var cleans: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(history.cleans.reversed().enumerated()), id: \.element.id) { index, clean in
+                if index > 0 { Rectangle().fill(Color.hairline).frame(height: 1) }
+                Button {
+                    if !open.insert(clean.id).inserted { open.remove(clean.id) }
+                } label: {
+                    HStack(spacing: Space.small) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(open.contains(clean.id) ? 90 : 0))
+                            .frame(width: 12)
+                        Text(clean.date.formatted(date: .abbreviated, time: .shortened)).fontWeight(.semibold)
+                        Text("\(clean.entries.count) \(clean.entries.count == 1 ? "item" : "items")")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text((clean.freed + clean.trashed).byteText).monospacedDigit().fontWeight(.semibold)
+                    }
+                    .padding(.vertical, Space.small)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(open.contains(clean.id) ? "Hides the items" : "Shows the items")
+                if open.contains(clean.id) {
+                    ForEach(Array(clean.entries.enumerated()), id: \.offset) { _, entry in
+                        HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.title).lineLimit(1).truncationMode(.middle)
+                                Text(entry.subtitle.isEmpty ? entry.category.title : entry.subtitle)
+                                    .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            }
+                            Spacer(minLength: 0)
+                            Text(entry.freed.byteText).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, Space.tight)
+                        .padding(.leading, Space.sheet)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+        .motion(.snappy(duration: 0.2), value: open)
     }
 }
