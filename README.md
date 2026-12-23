@@ -19,6 +19,10 @@ Old git worktrees, forgotten `node_modules`, Rust `target` folders, Docker lefto
 They pile up quietly until your Mac is full. Prune finds them, tells you which are safe to remove, and
 clears them in one go.
 
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="880" alt="Prune's Overview: 61.3 GB safe to remove, space used by coding agents, and the biggest projects">
+</p>
+
 ## What it finds
 
 | | |
@@ -32,6 +36,10 @@ clears them in one go.
 | **Large folders** | A read-only view of what else is taking space. |
 
 ## Built to be trusted with your work
+
+<p align="center">
+  <img src="docs/screenshots/worktrees.png" width="720" alt="A list of git worktrees, each marked Safe, Review or Has work, with the safe ones ticked">
+</p>
 
 - **Scanning only reads.** Nothing is removed until you choose items and confirm.
 - **Every item says how safe it is.** *Safe* items are pre-selected. *Review* items are not. Anything

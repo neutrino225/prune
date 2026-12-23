@@ -177,7 +177,7 @@ struct SummaryTiles: View {
     private var historyNote: String {
         let cleans = model.history.cleans
         guard let last = cleans.last else { return "Nothing yet" }
-        return "\(cleans.count) \(cleans.count == 1 ? "clean-up" : "clean-ups"), the last "
+        return "\(cleans.count) \(cleans.count == 1 ? "clean-up" : "clean-ups"), latest "
             + last.date.formatted(.relative(presentation: .named))
     }
 

@@ -19,6 +19,9 @@ struct RootView: View {
         .searchable(text: $model.searchText, prompt: "Search items")
         .task {
             // Tests launch the app too; they shouldn't scan this Mac.
+            #if DEBUG
+            if Snapshot.folder != nil { return await Snapshot.run(model) }
+            #endif
             if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { model.scanOnLaunch() }
         }
         .sheet(isPresented: $model.showCleanSheet) {
