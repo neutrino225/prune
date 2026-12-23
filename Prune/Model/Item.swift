@@ -53,7 +53,13 @@ struct Item: Identifiable, Sendable, Hashable, Codable {
     var ageText: String {
         guard let modified else { return "—" }
         let days = Calendar.current.dateComponents([.day], from: modified, to: .now).day ?? 0
-        return "\(max(days, 0))d"
+        switch max(days, 0) {
+        case 0: return "Today"
+        case 1: return "Yesterday"
+        case 2..<60: return "\(days) days"
+        case 60..<730: return "\(days / 30) months"
+        default: return "\(days / 365) years"
+        }
     }
 }
 

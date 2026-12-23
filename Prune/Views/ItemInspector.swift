@@ -30,7 +30,7 @@ struct ItemInspector: View {
                 if let path = item.path {
                     Section("Where it is") {
                         Text(path.path).font(.callout).textSelection(.enabled)
-                        Button("Reveal in Finder") { ItemActions.reveal([item]) }
+                        Button("Reveal in Finder") { ItemActions.reveal([item]) }.buttonStyle(QuietButtonStyle())
                     }
                 }
             }

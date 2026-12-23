@@ -47,18 +47,6 @@ struct RootView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button {
-                model.requestClean()
-            } label: {
-                Text(model.checked.isEmpty ? "Free Up Space…" : "Free Up \(model.checkedSize.byteText)…")
-                    .monospacedDigit()
-            }
-            .buttonStyle(.glassProminent)
-            .disabled(!model.canClean)
-            .help("Review what you’ve selected before removing it (⌘⌫)")
-        }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
             Button("Inspector", systemImage: "info.circle") { model.showInspector.toggle() }
                 .help("Show or hide details (⌥⌘I)")
         }
