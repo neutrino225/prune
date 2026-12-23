@@ -58,33 +58,32 @@ struct OverviewView: View {
                 .contentTransition(.numericText())
                 .motion(value: model.reclaimable)
                 .accessibilityAddTraits(.isHeader)
-            Text(model.isScanning
-                 ? "Still scanning. You can look through results as they arrive."
-                 : "\(safe.byteText) is safe to remove now. Look through the rest when you like.")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            if !model.isScanning, let memory {
-                Text(memory)
-                    .font(.callout)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(model.isScanning
+                     ? "Still scanning. You can look through results as they arrive."
+                     : "\(safe.byteText) is safe to remove now. Look through the rest when you like.")
                     .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                if !model.isScanning, let scannedAt = model.scannedAt {
+                    // Re-read every half minute so "just now" doesn't go stale.
+                    TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                        Label(Self.scannedText(scannedAt, now: timeline.date), systemImage: "clock")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
             }
         }
     }
 
-    /// When these results were gathered, and what Prune has freed so far.
-    private var memory: String? {
-        var parts: [String] = []
-        if let scannedAt = model.scannedAt {
-            let age = Date.now.timeIntervalSince(scannedAt)
-            parts.append(age < 90 ? "Scanned just now"
-                : "Scanned \(scannedAt.formatted(.relative(presentation: .named)))")
-        }
-        let cleans = model.history.cleans.count
-        if cleans > 0 {
-            parts.append("\(model.history.totalFreed.byteText) freed with Prune over \(cleans) \(cleans == 1 ? "clean-up" : "clean-ups")")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    /// The tile below already says what Prune has freed, so this is only the scan's age.
+    static func scannedText(_ scannedAt: Date, now: Date) -> String {
+        now.timeIntervalSince(scannedAt) < 90
+            ? "Scanned just now"
+            : "Scanned \(scannedAt.formatted(.relative(presentation: .named)))"
     }
 
     private var categories: some View {
