@@ -133,7 +133,19 @@ final class AppModel {
     var allItems: [Item] { ItemCategory.allCases.flatMap { items[$0] ?? [] } }
     var checkedItems: [Item] { allItems.filter { checked.contains($0.id) } }
     var checkedSize: Int64 { checkedItems.dedupedSize }
+    /// The items the open confirmation is about: what is ticked, within the screen it was opened from.
+    var pendingItems: [Item] {
+        guard let cleanScope else { return checkedItems }
+        return checkedItems.filter { cleanScope.contains($0.id) }
+    }
+    /// Ticked items on the screen in view: one category's, or everything on the Overview.
+    var checkedInView: [Item] {
+        guard let currentCategory else { return checkedItems }
+        return (items[currentCategory] ?? []).filter { checked.contains($0.id) }
+    }
     var reclaimable: Int64 { allItems.filter(\.isRemovable).dedupedSize }
+    /// Limits the open confirmation to these items; `nil` means everything ticked.
+    private(set) var cleanScope: Set<String>?
     var canClean: Bool { !checked.isEmpty && !isScanning && !isCleaning }
     var shares: [CategoryShare] { Summary.shares(of: items) }
     var recommendations: [Recommendation] { Summary.recommendations(from: items) }
@@ -302,18 +314,25 @@ final class AppModel {
 
     // MARK: - Cleaning
 
+    /// Opens the confirmation for what is ticked on the screen in view. From a category's
+    /// list that is only that category's items; ticks elsewhere are left alone.
     func requestClean() {
-        guard canClean else { return }
-        cleanRun = nil
-        showCleanSheet = true
+        open(scope: currentCategory.map { Set((items[$0] ?? []).map(\.id)) })
     }
 
-    /// Opens the confirmation sheet for exactly these items, replacing the current ticks.
+    /// Opens the confirmation for exactly these items. Other ticks stay as they are.
     func requestClean(only ids: [String]) {
         guard !isScanning, !isCleaning else { return }
-        checked = []
         setChecked(true, ids: ids)
-        requestClean()
+        open(scope: Set(ids))
+    }
+
+    private func open(scope: Set<String>?) {
+        guard !isScanning, !isCleaning else { return }
+        cleanScope = scope
+        guard !pendingItems.isEmpty else { return }
+        cleanRun = nil
+        showCleanSheet = true
     }
 
     /// Shows one project's items in the category that holds most of them.
@@ -325,7 +344,7 @@ final class AppModel {
     /// `confirmed` holds the IDs of Has-work items the user agreed to in the sheet.
     func clean(confirmed: Set<String>) {
         guard !isCleaning else { return }
-        let selected = checkedItems
+        let selected = pendingItems
         let ids = selected.filter { $0.risk != .hasWork || confirmed.contains($0.id) }.map(\.id)
         guard !ids.isEmpty else { return }
         let options = CleanOptions(moveToTrash: settings.moveToTrash, confirmedHasWork: confirmed)

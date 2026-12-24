@@ -34,7 +34,7 @@ struct PruneCommands: Commands {
                 .disabled(!model.isScanning)
             Button("Free Up Space…") { model.requestClean() }
                 .keyboardShortcut(.delete)
-                .disabled(!model.canClean)
+                .disabled(!model.canClean || model.checkedInView.isEmpty)
             Divider()
             Button("Select or Deselect Items") { model.toggleHighlighted() }
                 .disabled(model.highlighted.isEmpty)

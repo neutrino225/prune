@@ -18,7 +18,7 @@ struct CleanSheet: View {
     }
 
     private var confirmation: some View {
-        let plan = CleanConfirmation(selected: model.checkedItems, includeHasWork: includeHasWork,
+        let plan = CleanConfirmation(selected: model.pendingItems, includeHasWork: includeHasWork,
                                      moveToTrash: model.settings.moveToTrash)
         return VStack(alignment: .leading, spacing: Space.card) {
             VStack(alignment: .leading, spacing: Space.tight) {

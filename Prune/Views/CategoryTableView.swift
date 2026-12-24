@@ -216,9 +216,7 @@ struct CategoryTableView: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .motion(value: selected.count)
-                        // The button removes everything ticked, in every category.
-                        Text("\(selected.count) of \(all.count) items here"
-                             + (model.checked.count > selected.count ? " · \(model.checkedSize.byteText) across Prune" : ""))
+                        Text("\(selected.count) of \(all.count) items here")
                             .font(.callout)
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
@@ -230,12 +228,13 @@ struct CategoryTableView: View {
                     Button("Select All Safe") { model.setChecked(true, ids: safe.map(\.id)) }
                         .disabled(safe.isEmpty)
                         .help(safe.isEmpty ? "Nothing here is marked Safe" : "Tick every item marked Safe")
-                    Button(model.checked.isEmpty ? "Free Up Space…" : "Free Up \(model.checkedSize.byteText)…") {
+                    // Only what is ticked in this list; ticks in other categories stay put.
+                    Button(selected.isEmpty ? "Free Up Space…" : "Free Up \(selected.dedupedSize.byteText)…") {
                         model.requestClean()
                     }
                     .buttonStyle(SolidButtonStyle())
-                    .disabled(!model.canClean)
-                    .help("Review what you’ve selected before removing it (⌘⌫)")
+                    .disabled(selected.isEmpty || model.isScanning || model.isCleaning)
+                    .help("Review what you’ve selected here before removing it (⌘⌫)")
                 }
             }
             .buttonStyle(QuietButtonStyle())
