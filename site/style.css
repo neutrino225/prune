@@ -14,8 +14,9 @@
   --side: max(1.25rem, (100% - var(--wrap)) / 2);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
+/* Dark: the system's choice unless the switch in the nav says otherwise. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #1e1e1e;
     --ink: #f2f2f2;
     --on-ink: #1a1a1a;
@@ -27,6 +28,19 @@
     --lift: 0 0 0 1px rgb(255 255 255 / .06), 0 24px 60px -20px #000;
   }
 }
+:root[data-theme="dark"] {
+    --paper: #1e1e1e;
+    --ink: #f2f2f2;
+    --on-ink: #1a1a1a;
+    --soft: #9a9a9a;
+    --wash: rgb(242 242 242 / .07);
+    --hair: rgb(242 242 242 / .14);
+    --cap: #2b2b2b;
+    --cap-edge: #111;
+    --lift: 0 0 0 1px rgb(255 255 255 / .06), 0 24px 60px -20px #000;
+    color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
@@ -394,3 +408,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
 }
+
+.theme { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin: 0 -.9rem 0 -.6rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); cursor: pointer; }
+.theme:hover { color: var(--ink); background: var(--wash); }
+.theme svg { width: 1.15rem; height: 1.15rem; }
+@media (max-width: 640px) { .theme { margin-left: 0; } }

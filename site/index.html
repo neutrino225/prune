@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,6 +26,7 @@
 <header class="nav">
   <a class="brand" href="#top"><img src="icon.svg" width="30" height="30" alt="">Prune</a>
   <nav aria-label="Page"><a href="#demo">Try it</a><a href="#finds">What it finds</a><a href="#trust">Safety</a><a href="#installing">Installing</a></nav>
+  <button class="theme" id="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 3.75a8.250 8.250 0 0 1 0 16.500z" fill="currentColor"/></svg></button>
   <a class="button small" href="#get">Download</a>
 </header>
 
@@ -280,5 +282,13 @@
 </footer>
 <script src="app.js" defer></script>
 <script src="story.js" defer></script>
+<script>
+document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+});
+</script>
 </body>
 </html>
