@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/icon.png" width="128" height="128" alt="Prune icon">
+  <img src="docs/brand/icon.png" width="112" height="112" alt="Prune icon">
 </p>
 
 <h1 align="center">Prune</h1>
@@ -7,22 +7,34 @@
 <p align="center"><strong>Get back the disk space your developer tools left behind.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/neutrino225/prune/releases/latest"><strong>Download for Mac</strong></a>
+  <a href="https://github.com/neutrino225/prune/releases/latest/download/Prune.zip"><strong>Download for Mac</strong></a>
   &nbsp;·&nbsp; <a href="https://pruneapp.vercel.app/">Website</a>
-  &nbsp;·&nbsp; macOS 26 or later &nbsp;·&nbsp; Apple silicon and Intel
+  &nbsp;·&nbsp; <a href="https://github.com/neutrino225/prune/releases">All versions</a>
+  &nbsp;·&nbsp; <a href="https://github.com/neutrino225/prune/issues">Report a problem</a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/neutrino225/prune/releases/latest"><img src="https://img.shields.io/github/v/release/neutrino225/prune?label=latest&color=1a1a1a" alt="Latest release"></a>
+  <a href="https://github.com/neutrino225/prune/releases"><img src="https://img.shields.io/github/downloads/neutrino225/prune/total?color=1a1a1a" alt="Downloads"></a>
   <a href="https://github.com/neutrino225/prune/actions/workflows/ci.yml"><img src="https://github.com/neutrino225/prune/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
+
+<p align="center">Free. macOS 26 or later. Apple silicon and Intel.</p>
+
+<p align="center">
+  <a href="https://pruneapp.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
+      <img src="docs/screenshots/overview-light.png" width="880" alt="Prune's Overview: 61.3 GB safe to remove, the space coding agents' worktrees use, and the projects holding the most">
+    </picture>
+  </a>
 </p>
 
 Old git worktrees, forgotten `node_modules`, Rust `target` folders, Docker leftovers, package caches.
 They pile up quietly until your Mac is full. Prune finds them, tells you which are safe to remove, and
 clears them in one go.
 
-<p align="center">
-  <img src="docs/screenshots/overview.png" width="880" alt="Prune's Overview: 61.3 GB safe to remove, space used by coding agents, and the biggest projects">
-</p>
+You can [try a sample scan in your browser](https://pruneapp.vercel.app/#demo) before you download it.
 
 ## What it finds
 
@@ -58,7 +70,7 @@ A full scan of a busy developer Mac, around 150 GB of worktrees and dependencies
 
 ## Install
 
-1. Download `Prune.zip` from the [latest release](../../releases/latest) and unzip it.
+1. [Download `Prune.zip`](https://github.com/neutrino225/prune/releases/latest/download/Prune.zip) and unzip it. Older versions are on the [releases page](https://github.com/neutrino225/prune/releases).
 2. Drag **Prune** into your Applications folder and open it.
 3. The first time, macOS will say it can't check the app, because Prune isn't notarised by Apple yet.
    Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
