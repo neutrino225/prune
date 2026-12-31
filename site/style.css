@@ -96,18 +96,14 @@ h3 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; line-height
 .open.on, .chapter.on { visibility: visible; pointer-events: auto; }
 .view.left-behind :is(.open, .chapter) { opacity: 0 !important; transition: opacity .3s; }
 .open { inset: 0; }
-h1 { position: absolute; left: var(--side); top: clamp(5.25rem, 12svh, 7.5rem); font-size: clamp(3.5rem, min(11vw, 17svh), 11rem); line-height: .98; letter-spacing: -.05em; white-space: nowrap; }
-h1 span { display: block; overflow: hidden; padding: 0 .06em .1em 0; }
-h1 i { display: block; font-style: normal; animation: rise 1s var(--ease) both; }
-h1 span + span i { animation-delay: .12s; }
-@keyframes rise { from { transform: translateY(105%); } }
-@keyframes in { from { opacity: 0; transform: translateY(.75rem); } }
-.open .side { position: absolute; right: var(--side); top: clamp(6rem, 14svh, 8.75rem); width: min(23rem, 34vw); animation: in .9s .55s var(--ease) both; }
+h1 { position: absolute; left: var(--side); top: clamp(5.5rem, 13svh, 8rem); font-size: clamp(3rem, min(7.2vw, 11svh), 6.75rem); line-height: .92; letter-spacing: -.05em; white-space: nowrap; }
+h1 span { display: block; }
+h1 i { font-style: normal; }
+.open .side { position: absolute; right: var(--side); top: clamp(6.25rem, 15svh, 9.25rem); width: min(23rem, 34vw); }
+.open > * { animation: in .6s var(--ease) both; }     /* the one entrance on the page */
+@keyframes in { from { opacity: 0; transform: translateY(.5rem); } }
 .buy { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.1rem; margin-top: 2rem; }
 .open .buy { margin-top: 1.5rem; }
-.cue { position: absolute; left: 0; right: 0; bottom: 1.1rem; text-align: center; animation: in .9s 1.2s both; }
-.cue::after { content: ""; display: block; width: 1px; height: 1.4rem; margin: .4rem auto 0; background: currentColor; transform-origin: top; animation: drip 1.8s ease-in-out infinite; }
-@keyframes drip { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
 .chapter { top: 3.5rem; bottom: 0; height: fit-content; margin-block: auto; width: min(29vw, 25rem); }
 .chapter.left { left: var(--side); }
@@ -158,35 +154,32 @@ h1 span + span i { animation-delay: .12s; }
 .s-go.idle { background: var(--wash); color: var(--soft); }
 .s-cursor { position: absolute; left: 0; top: 0; width: 44px; height: 44px; opacity: 0; fill: #111; stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 3px 5px #0007); }
 
-/* Prune's opening: three short lines, with the words about it underneath. */
-h1 { font-size: clamp(3.2rem, min(9.5vw, 13svh), 9rem); }
-.open .side { left: var(--side); right: auto; top: auto; bottom: clamp(2rem, 5svh, 3.5rem); width: min(25rem, 40vw); }
+/* Prune's opening: one column on the left, centred against the disk. */
+@media (min-width: 761px) {
+  .open { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: var(--nav, 3.7rem) var(--side) 0; }
+  .open h1, .open .side { position: static; }
+  .open .side { margin-top: 1.75rem; width: min(25rem, 36vw); }
+}
 [data-at="3"] .veil, [data-at="4"] .veil { opacity: 1; }
 [data-at="2"] .veil { opacity: 0; }
 
 /* The live list, below the story. */
-.try { padding-top: clamp(4rem, 9vw, 7rem); }
+.try { padding-top: clamp(3.5rem, 7vw, 5.5rem); }
 .bench { max-width: 44rem; margin: clamp(2rem, 4vw, 3rem) auto 0; }
 .try .head { margin-inline: auto; text-align: center; }
 .try .head .lead { margin-inline: auto; }
-
-/* Sections come up as they arrive. */
-@supports (animation-timeline: view()) {
-  .rise { animation: arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 42%; }
-  @keyframes arrive { from { opacity: 0; transform: translateY(2.5rem); } }
-}
 
 @media (max-width: 760px) {
   .story { height: 700svh; padding: 0; }
   .shade { opacity: 1; }
   .veil { display: none; }
   [data-at="0"] .shade { opacity: 0; }
-  h1 { top: 5rem; font-size: clamp(3.2rem, 17vw, 6rem); }
+  h1 { top: 5.25rem; font-size: clamp(3rem, 15vw, 5rem); }
   .open .side { left: var(--side); right: var(--side); top: auto; bottom: 3.6rem; width: auto; }
   .open .lead { font-size: 1.0625rem; }
   .open .buy { margin-top: 1rem; }
   .open .buy .button { width: 100%; }
-  .open .buy .fine, .cue { display: none; }
+  .open .buy .fine { display: none; }
   .chapter, .chapter.left, .chapter.right { left: var(--side); right: var(--side); top: auto; bottom: 2.25rem; margin-block: 0; width: auto; }
 }
 @media (max-width: 760px) {
@@ -259,7 +252,7 @@ h1 { font-size: clamp(3.2rem, min(9.5vw, 13svh), 9rem); }
 .under { margin-top: .9rem; text-align: right; }
 
 /* Sections */
-section { padding: clamp(3.5rem, 8vw, 6.5rem) 0; }
+section { padding: clamp(3rem, 6vw, 5rem) 0; }
 .band { border-top: 1px solid var(--hair); }
 .head { max-width: 40rem; }
 .head .lead { margin-top: 1rem; }
@@ -322,10 +315,6 @@ code { font: 500 .875em ui-monospace, "SF Mono", Menlo, monospace; color: var(--
 .rules li:first-child { border-top: 0; padding-top: 0; }
 .rules p { color: var(--soft); margin-top: .25rem; max-width: 36em; }
 @media (max-width: 820px) { .trust { grid-template-columns: 1fr; } }
-
-.quick { text-align: center; }
-.quick p { font-size: clamp(1.5rem, 3.4vw, 2.5rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; max-width: 22em; margin-inline: auto; text-wrap: balance; }
-.quick p span { color: var(--soft); }
 
 /* Questions */
 .asks { display: grid; grid-template-columns: .8fr 1.2fr; gap: 2rem clamp(2rem, 6vw, 5rem); }

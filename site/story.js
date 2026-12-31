@@ -17,7 +17,7 @@
 
   // The camera. Each stop is a box of the scene (centre, width, height). The box is fitted into whatever room
   // the words for that chapter leave free, so the two can't end up on top of each other at any window size.
-  const FRAMES = [[640, 500, 800, 800], [470, 500, 1130, 880], [640, 500, 800, 800], [1310, 500, 560, 760], [1310, 500, 560, 760], [800, 500, 1540, 860]];
+  const FRAMES = [[640, 500, 860, 860], [470, 500, 1130, 880], [640, 500, 800, 800], [1310, 500, 560, 760], [1310, 500, 560, 760], [800, 500, 1540, 860]];
   const lens = el('lens'), nav = document.querySelector('.nav');
   // Where the words sit inside the view, from layout alone, so an entrance animation in progress can't skew it.
   const within = (nodes) => {
