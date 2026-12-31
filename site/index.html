@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prune, get back the disk space your developer tools left behind</title>
+<meta name="description" content="Prune is a Mac disk cleaner for developers. It finds old git worktrees, Docker leftovers, dependency folders and caches, and tells you which are safe to remove. Free.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://pruneapp.vercel.app/">
+<meta property="og:title" content="Prune, a Mac disk cleaner for developers">
+<meta property="og:description" content="Old git worktrees, Docker leftovers, dependency folders and caches. Prune finds them and tells you which are safe to remove. Free.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pruneapp.vercel.app/">
+<meta property="og:image" content="https://pruneapp.vercel.app/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#get">Skip to download</a>
+<header class="nav">
+  <a class="brand" href="#top"><img src="icon.svg" width="30" height="30" alt="">Prune</a>
+  <nav aria-label="Page"><a href="#finds">What it finds</a><a href="#trust">Safety</a><a href="#installing">Installing</a></nav>
+  <a class="button small" href="#get">Download</a>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="top">
+    <div>
+      <h1>Get back the disk space your developer tools left behind.</h1>
+      <p class="lead">Old git worktrees, forgotten <code>node_modules</code>, Docker leftovers, package caches. They pile up quietly until your Mac is full. Prune finds them and tells you which are safe to remove.</p>
+      <div class="buy">
+        <a class="button" href="https://github.com/neutrino225/prune/releases/latest/download/Prune.zip">Download for Mac<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></a>
+        <span class="fine">Free. macOS 26 or later.</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="window" id="window" role="group" aria-label="A working example of Prune's worktree list, with made-up projects">
+        <div class="bar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><b>Git Worktrees</b><span id="found"></span></div>
+        <div class="disk">
+          <div class="track" aria-hidden="true"><i class="free-up" id="bar-a"></i><i class="rest" id="bar-b"></i></div>
+          <p class="legend"><span class="a">Can be freed<b id="can"></b></span><span class="b">Everything else<b>213.4 GB</b></span><span>Free<b id="free"></b></span></p>
+        </div>
+        <div class="items" id="items"></div>
+        <div class="foot">
+          <p id="tell" aria-live="polite"></p>
+          <button class="button line" id="no" type="button" hidden>Delete</button>
+          <button class="button" id="go" type="button"></button>
+        </div>
+      </div>
+      <p class="fine under">Try it. These projects are made up, and nothing here touches your Mac.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="finds">
+  <div class="wrap">
+    <div class="head">
+      <h2>It looks where developer disks actually fill up.</h2>
+      <p class="lead">General cleaners look for big files and old downloads. Prune knows what a worktree, a build folder and a package cache are, so it can say what each one is for and whether you'd miss it.</p>
+    </div>
+    <dl class="kinds">
+      <div><dt>Git worktrees</dt><dd>Linked worktrees you've finished with, including the ones coding agents create. Your branches and commits always stay.</dd></div>
+      <div><dt>Dependencies</dt><dd><code>node_modules</code>, <code>.next</code>, <code>target</code>, <code>.venv</code>, <code>Pods</code> and build output in projects you haven't touched lately.</dd></div>
+      <div><dt>Docker</dt><dd>Stopped containers, unused images and build cache.</dd></div>
+      <div><dt>Package caches</dt><dd>npm, pnpm, Bun, Yarn, Homebrew, Cargo, pip, uv, Gradle, CocoaPods and Playwright.</dd></div>
+      <div><dt>Xcode</dt><dd>DerivedData, old device support files, simulator caches and archives.</dd></div>
+      <div><dt>App caches</dt><dd>Caches and logs other apps have left in your Library.</dd></div>
+      <div><dt>Large folders</dt><dd>A read-only view of what else is taking space.</dd></div>
+    </dl>
+    <figure class="shot">
+      <img src="img/overview.webp" width="1100" height="700" loading="lazy" alt="Prune's Overview: 61.3 GB safe to remove, how much space coding agents' worktrees use, and the projects holding the most removable space">
+      <figcaption>The Overview adds it up: what's safe now, what's worth a look, and which projects and coding agents are holding the most.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="trust">
+  <div class="wrap trust">
+    <div>
+      <h2>Built to be trusted with your work.</h2>
+      <p class="lead" style="margin-top:1rem">Every item says how safe it is to remove, and the shape tells you before you've read a word.</p>
+      <ul class="states">
+        <li><i class="dot" aria-hidden="true"></i><b>Safe</b><span>Nothing depends on it. Ticked for you.</span></li>
+        <li><i class="dot review" aria-hidden="true"></i><b>Review</b><span>Probably fine. You decide.</span></li>
+        <li><i class="dot work" aria-hidden="true"></i><b>Has work</b><span>Kept, unless you ask for it by name.</span></li>
+      </ul>
+    </div>
+    <ul class="rules">
+      <li><h3>Scanning only reads</h3><p>Nothing is removed until you choose items and confirm.</p></li>
+      <li><h3>It knows git</h3><p>A worktree is only called safe when its branch is merged or pushed and nothing is uncommitted.</p></li>
+      <li><h3>It uses each tool's own clean-up command</h3><p>Where one exists, such as <code>git worktree remove</code> and <code>docker image rm</code>. <a href="https://github.com/neutrino225/prune/blob/main/docs/WHAT-PRUNE-REMOVES.md">The command behind every kind of item</a> is written down.</p></li>
+      <li><h3>Hard limits</h3><p>Prune never touches anything outside your home folder, your Documents or Desktop, a repository's main checkout, or a symlink. It never asks for your password.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band quick">
+  <div class="wrap">
+    <p>A full scan takes about 20 seconds. <span>That's a busy developer Mac, with around 150 GB of worktrees and dependencies.</span></p>
+  </div>
+</section>
+
+<section class="band" id="installing">
+  <div class="wrap">
+    <div class="head">
+      <h2>From download to free space.</h2>
+      <p class="lead">Prune isn't checked by Apple yet, so your Mac asks before it lets it run. It takes about a minute, once.</p>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Drag Prune to Applications</h3>
+        <p>Unzip the download, then drop Prune on the folder.</p>
+        <div class="pic" aria-hidden="true"><div class="drop"><img src="icon.svg" alt=""><i></i><svg viewBox="0 0 24 24"><path d="M3 7.500A2.500 2.500 0 0 1 5.500 5h4l2 2.500h7A2.500 2.500 0 0 1 21 10v6.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 16.500z"/></svg></div></div>
+      </li>
+      <li>
+        <h3>Open it, then click Done</h3>
+        <p>Your Mac stops it this once, because Apple hasn't checked it.</p>
+        <div class="pic" aria-hidden="true"><div class="pane center"><img src="icon.svg" alt=""><b>“Prune” Not Opened</b><div class="row"><span>Move to Trash</span><span class="key-b">Done</span></div></div></div>
+      </li>
+      <li>
+        <h3>Click Open Anyway</h3>
+        <p>It's in System Settings, under Privacy &amp; Security. Scroll down to find it.</p>
+        <div class="pic" aria-hidden="true"><div class="pane"><b>Privacy &amp; Security</b><p>“Prune” was blocked to protect your Mac.</p><div class="row"><span class="key-b">Open Anyway</span></div></div></div>
+      </li>
+      <li>
+        <h3>Click Scan My Mac</h3>
+        <p>Prune starts with <code>~/projects</code>. Add the folders you keep code in from Settings.</p>
+        <div class="pic" aria-hidden="true"><div class="pane center"><img src="icon.svg" alt=""><b>Make some room</b><div class="row"><span class="key-b">Scan My Mac</span></div></div></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="questions">
+  <div class="wrap asks">
+    <h2>Quick questions</h2>
+    <dl>
+      <div><dt>Will it delete my code?</dt><dd>Not unless you tell it to. Anything with uncommitted changes or unpushed commits is marked Has work and left alone. When a worktree goes, its branch and commits stay in the repository.</dd></div>
+      <div><dt>Can I get something back?</dt><dd>Turn on Move to Trash in Settings and deleted folders go there first. Tool commands, such as Docker's, remove for good. Dependencies and caches come back the next time you install or build.</dd></div>
+      <div><dt>What does it know about me?</dt><dd>Nothing leaves your Mac. There's no account and no analytics, and Prune never goes online.</dd></div>
+      <div><dt>Does it remember what it removed?</dt><dd>Yes. History lists every clean-up and what went, and it's kept on your Mac.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band get" id="get">
+  <div class="wrap">
+    <img src="icon.svg" width="112" height="112" alt="">
+    <h2>Prune is free.</h2>
+    <p class="lead">No account, no ads, no subscription.</p>
+    <div class="buy">
+      <a class="button" href="https://github.com/neutrino225/prune/releases/latest/download/Prune.zip">Download for Mac</a>
+      <a class="button quiet" href="https://github.com/neutrino225/prune">Read the code</a>
+    </div>
+    <p class="fine">macOS 26 or later, on Apple silicon or Intel.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap fine">
+    <p>Prune is free, and its code is public.</p>
+    <p><a href="https://github.com/neutrino225/prune/releases">All versions</a> &nbsp; <a href="https://github.com/neutrino225/prune/issues">Report a problem</a></p>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

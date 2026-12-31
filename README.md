@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/neutrino225/prune/releases/latest"><strong>Download for Mac</strong></a>
+  &nbsp;·&nbsp; <a href="https://pruneapp.vercel.app/">Website</a>
   &nbsp;·&nbsp; macOS 26 or later &nbsp;·&nbsp; Apple silicon and Intel
 </p>
 
@@ -67,6 +68,8 @@ A full scan of a busy developer Mac, around 150 GB of worktrees and dependencies
 Prune has no account, no analytics and makes no network connections.
 
 ## For developers
+
+The website at [pruneapp.vercel.app](https://pruneapp.vercel.app/) is the static page in [`site/`](site), deployed to Vercel with `vercel deploy --prod` from that folder.
 
 Prune is a native SwiftUI app with no dependencies. Build steps and tests are in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md); the brand guide is in [docs/BRAND.md](docs/BRAND.md).
