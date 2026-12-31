@@ -131,7 +131,64 @@
       <div><dt>Large folders</dt><dd>A read-only view of what else is taking space.</dd></div>
     </dl>
     <figure class="shot">
-      <img src="img/overview.webp" width="1100" height="700" loading="lazy" alt="Prune's Overview: 61.3 GB safe to remove, how much space coding agents' worktrees use, and the projects holding the most removable space">
+      <div class="ov" role="img" aria-label="Prune's Overview: 61.3 GB safe to remove, how much space coding agents' worktrees use, and the projects holding the most removable space">
+        <div class="ov-side" aria-hidden="true">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <p class="on">Overview</p>
+          <small>Developer</small>
+          <p>Git Worktrees <span>45.4 GB</span></p>
+          <p>Docker</p>
+          <p>Dependencies <span>49.7 GB</span></p>
+          <p>Package Caches <span>10.4 GB</span></p>
+          <p>Xcode <span>14.6 GB</span></p>
+          <small>System</small>
+          <p>App Caches <span>4.2 GB</span></p>
+          <p>Large Folders</p>
+          <div class="ov-cap"><div class="ov-meter"><i style="width:68%"></i></div>156.6 GB free of 494.3 GB</div>
+        </div>
+        <div class="ov-main" aria-hidden="true">
+          <div class="ov-top"><b>Overview</b><span>Search items</span></div>
+          <div class="ov-body">
+            <div class="ov-head">
+              <p class="ov-title">Free up to 124.3 GB</p>
+              <p class="ov-sub">61.3 GB is safe to remove now. Look through the rest when you like.</p>
+              <p class="ov-when">Scanned just now</p>
+            </div>
+            <div class="ov-disk"><i style="width:25.1%"></i><i style="width:43.2%"></i></div>
+            <p class="legend"><span class="a">Can be freed <b>124.3 GB</b></span><span class="b">Everything else <b>213.4 GB</b></span><span>Free <b>156.6 GB</b></span></p>
+            <div class="ov-cards">
+              <div class="ov-card safe">
+                <p class="ov-label"><i class="dot"></i>Safe to remove</p>
+                <p class="ov-big">61.3 GB</p>
+                <p class="ov-note">17 items nothing depends on. They come back on their own if needed.</p>
+                <span class="ov-btn solid">Free Up 61.3 GB…</span>
+              </div>
+              <div class="ov-card">
+                <p class="ov-label"><i class="dot review"></i>Worth a look</p>
+                <p class="ov-mid">63 GB</p><p class="ov-note">11 items</p>
+                <span class="ov-btn">Review</span>
+              </div>
+              <div class="ov-card">
+                <p class="ov-label">Freed with Prune</p>
+                <p class="ov-mid">38 GB</p><p class="ov-note">2 clean-ups, latest last week</p>
+                <span class="ov-btn">History</span>
+              </div>
+            </div>
+            <div class="ov-lists">
+              <div class="ov-card">
+                <p class="ov-label">Coding agents</p>
+                <p class="ov-note">10 of your 12 worktrees were made by an agent. 5 are finished and safe to remove.</p>
+                <ul><li><p><b>Claude Code</b> 8 worktrees <span>28.2 GB</span></p><div class="ov-meter"><i style="width:52%"></i><i style="width:48%"></i></div></li><li><p><b>Cursor</b> 1 worktree <span>5.8 GB</span></p><div class="ov-meter"><i style="width:21%"></i><i style="width:0%"></i></div></li><li><p><b>Codex</b> 1 worktree <span>2.1 GB</span></p><div class="ov-meter"><i style="width:0%"></i><i style="width:8%"></i></div></li></ul>
+              </div>
+              <div class="ov-card">
+                <p class="ov-label">Biggest projects</p>
+                <p class="ov-note">Where the removable space is, by project.</p>
+                <ul><li><p><b>storefront</b> 4 worktrees, 1 folder <span>34.5 GB</span></p><div class="ov-meter"><i style="width:33%"></i><i style="width:67%"></i></div></li><li><p><b>mobile-app</b> 2 worktrees, 1 folder <span>26.4 GB</span></p><div class="ov-meter"><i style="width:30%"></i><i style="width:46%"></i></div></li><li><p><b>api</b> 1 worktree, 1 folder <span>13.9 GB</span></p><div class="ov-meter"><i style="width:29%"></i><i style="width:11%"></i></div></li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <figcaption>The Overview adds it up: what's safe now, what's worth a look, and which projects and coding agents are holding the most.</figcaption>
     </figure>
   </div>
