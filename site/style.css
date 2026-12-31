@@ -68,23 +68,26 @@ h3 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; line-height
 .button svg { width: 1.05em; height: 1.05em; fill: currentColor; }
 
 /* Top bar */
+/* The nav floats: a pill over the page, so the story underneath keeps the whole screen. */
 .nav {
-  position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 1.5rem;
-  padding: .7rem max(1.25rem, (100% - var(--wrap)) / 2);
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
-  backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
-  border-bottom: 1px solid var(--hair);
+  position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 1.5rem; width: max-content; max-width: calc(100% - 1.5rem);
+  padding: .4rem .4rem .4rem 1.1rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
+  border: 1px solid var(--hair); box-shadow: 0 10px 30px -14px rgb(0 0 0 / .35);
 }
+.nav .button { border-radius: 999px; }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 700; letter-spacing: -.02em; text-decoration: none; }
-.brand img { width: 30px; height: 30px; }
-.nav nav { display: flex; gap: 1.4rem; margin-left: auto; font-size: .9375rem; }
+.brand img { width: 26px; height: 26px; }
+.nav nav { display: flex; gap: 1.4rem; font-size: .9375rem; white-space: nowrap; }
 .nav nav a { color: var(--soft); text-decoration: none; }
 .nav nav a:hover { color: var(--ink); }
-@media (max-width: 640px) { .nav nav { display: none; } .nav .button { margin-left: auto; } }
+@media (max-width: 640px) { .nav nav { display: none; } }
+html { scroll-padding-top: 4.5rem; }
 
 /* The story: one pinned view, a 1600 by 1000 scene inside it, and a camera that scrolling moves. */
-.story { position: relative; height: 760svh; padding: 0; margin-top: calc(-1 * var(--nav, 3.7rem)); }   /* starts under the bar, so the first frame is a whole screen */
+.story { position: relative; height: 760svh; padding: 0; }
 .view { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--paper); }
 .lens { position: absolute; inset: 0; -webkit-mask-composite: source-in; mask-composite: intersect; }
 .stage { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; transform-origin: 0 0; will-change: transform; }

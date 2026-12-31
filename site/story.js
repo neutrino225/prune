@@ -31,7 +31,7 @@
   };
   let stops = [], fade = 40, shown = {};
   function measure() {
-    document.documentElement.style.setProperty('--nav', nav.offsetHeight + 'px');
+    document.documentElement.style.setProperty('--nav', nav.offsetTop + nav.offsetHeight + 'px');
     const w = view.clientWidth, h = view.clientHeight, pad = Math.max(16, Math.min(w, h) * .035), gap = Math.max(26, w * .034), top = nav.offsetHeight + pad * .6;
     fade = gap * .8;
     const all = { l: -fade, r: w + fade, t: -fade, b: h + fade };     // where the scene may show; the edge beside the words fades out
