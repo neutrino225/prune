@@ -84,16 +84,17 @@ h3 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; line-height
 @media (max-width: 640px) { .nav nav { display: none; } .nav .button { margin-left: auto; } }
 
 /* The story: one pinned view, a 1600 by 1000 scene inside it, and a camera that scrolling moves. */
-.story { position: relative; height: 760svh; }
+.story { position: relative; height: 760svh; padding: 0; margin-top: calc(-1 * var(--nav, 3.7rem)); }   /* starts under the bar, so the first frame is a whole screen */
 .view { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--paper); }
+.lens { position: absolute; inset: 0; -webkit-mask-composite: source-in; mask-composite: intersect; }
 .stage { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; transform-origin: 0 0; will-change: transform; }
 .veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; background: linear-gradient(90deg, var(--paper) 30%, transparent 56%); }
 [data-at="2"] .veil, [data-at="4"] .veil { opacity: 1; }
 .shade { position: absolute; inset: auto 0 0; height: 46%; pointer-events: none; opacity: 0; background: linear-gradient(transparent, var(--paper) 46%); }
 
-.open, .chapter { position: absolute; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease-out, transform .7s var(--ease), visibility 0s .4s; }
-.open.on, .chapter.on { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: .12s, .12s, 0s; }
-.view.left-behind :is(.open, .chapter) { opacity: 0; }
+.open, .chapter { position: absolute; opacity: 0; visibility: hidden; pointer-events: none; }
+.open.on, .chapter.on { visibility: visible; pointer-events: auto; }
+.view.left-behind :is(.open, .chapter) { opacity: 0 !important; transition: opacity .3s; }
 .open { inset: 0; }
 h1 { position: absolute; left: var(--side); top: clamp(5.25rem, 12svh, 7.5rem); font-size: clamp(3.5rem, min(11vw, 17svh), 11rem); line-height: .98; letter-spacing: -.05em; white-space: nowrap; }
 h1 span { display: block; overflow: hidden; padding: 0 .06em .1em 0; }
@@ -108,8 +109,7 @@ h1 span + span i { animation-delay: .12s; }
 .cue::after { content: ""; display: block; width: 1px; height: 1.4rem; margin: .4rem auto 0; background: currentColor; transform-origin: top; animation: drip 1.8s ease-in-out infinite; }
 @keyframes drip { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
-.chapter { top: 50%; width: min(31vw, 26rem); transform: translateY(calc(-50% + 1.25rem)); }
-.chapter.on { transform: translateY(-50%); }
+.chapter { top: 3.5rem; bottom: 0; height: fit-content; margin-block: auto; width: min(29vw, 25rem); }
 .chapter.left { left: var(--side); }
 .chapter.right { right: var(--side); }
 .chapter h2 { font-size: clamp(2rem, 3.7vw, 3.4rem); }
@@ -177,7 +177,7 @@ h1 { font-size: clamp(3.2rem, min(9.5vw, 13svh), 9rem); }
 }
 
 @media (max-width: 760px) {
-  .story { height: 700svh; }
+  .story { height: 700svh; padding: 0; }
   .shade { opacity: 1; }
   .veil { display: none; }
   [data-at="0"] .shade { opacity: 0; }
@@ -187,8 +187,7 @@ h1 { font-size: clamp(3.2rem, min(9.5vw, 13svh), 9rem); }
   .open .buy { margin-top: 1rem; }
   .open .buy .button { width: 100%; }
   .open .buy .fine, .cue { display: none; }
-  .chapter, .chapter.left, .chapter.right { left: var(--side); right: var(--side); top: auto; bottom: 2.25rem; width: auto; transform: translateY(1rem); }
-  .chapter.on { transform: none; }
+  .chapter, .chapter.left, .chapter.right { left: var(--side); right: var(--side); top: auto; bottom: 2.25rem; margin-block: 0; width: auto; }
 }
 @media (max-width: 760px) {
   .open .side { bottom: 2.5rem; }

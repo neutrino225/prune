@@ -15,27 +15,41 @@
   let pos = 0, goal = 0, running = false, at = -1;
   const span = (from, to) => clamp((pos - from) / (to - from));
 
-  // The camera. Each stop frames a box of the scene (centre, width, height) inside a share of the screen.
-  const WIDE = [
-    [640, 500, 800, 800, .72, .55, .46, .76],
-    [470, 500, 1130, 880, .37, .53, .62, .84],
-    [640, 500, 800, 800, .68, .53, .5, .8],
-    [1310, 500, 560, 760, .69, .53, .44, .84],
-    [1310, 500, 560, 760, .69, .53, .44, .84],
-    [800, 500, 1540, 860, .665, .53, .67, .8],
-  ];
-  const NARROW = [
-    [640, 500, 800, 800, .5, .54, .8, .36],
-    [470, 500, 1130, 880, .5, .35, .96, .5],
-    [640, 500, 800, 800, .5, .35, .84, .5],
-    [1310, 500, 560, 760, .5, .35, .84, .54],
-    [1310, 500, 560, 760, .5, .35, .84, .54],
-    [800, 500, 1540, 860, .5, .35, .96, .5],
-  ];
-  const frame = ([cx, cy, fw, fh, ax, ay, sw, sh]) => {
-    const w = view.clientWidth, h = view.clientHeight, k = Math.min(w * sw / fw, h * sh / fh);
-    return { k, x: w * ax - cx * k, y: h * ay - cy * k };
+  // The camera. Each stop is a box of the scene (centre, width, height). The box is fitted into whatever room
+  // the words for that chapter leave free, so the two can't end up on top of each other at any window size.
+  const FRAMES = [[640, 500, 800, 800], [470, 500, 1130, 880], [640, 500, 800, 800], [1310, 500, 560, 760], [1310, 500, 560, 760], [800, 500, 1540, 860]];
+  const lens = el('lens'), nav = document.querySelector('.nav');
+  // Where the words sit inside the view, from layout alone, so an entrance animation in progress can't skew it.
+  const within = (nodes) => {
+    const o = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+    for (const n of nodes) {
+      let x = 0, y = 0;
+      for (let e = n; e && e !== view; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+      o.l = Math.min(o.l, x); o.t = Math.min(o.t, y); o.r = Math.max(o.r, x + n.offsetWidth); o.b = Math.max(o.b, y + n.offsetHeight);
+    }
+    return o;
   };
+  let stops = [], fade = 40, shown = {};
+  function measure() {
+    document.documentElement.style.setProperty('--nav', nav.offsetHeight + 'px');
+    const w = view.clientWidth, h = view.clientHeight, pad = Math.max(16, Math.min(w, h) * .035), gap = Math.max(26, w * .034), top = nav.offsetHeight + pad * .6;
+    fade = gap * .8;
+    const all = { l: -fade, r: w + fade, t: -fade, b: h + fade };     // where the scene may show; the edge beside the words fades out
+    stops = chapters.map((c, i) => {
+      let room, show = { ...all };
+      if (i === 0) {
+        const h1 = within([c.querySelector('h1')]), side = within([c.querySelector('.side')]);
+        if (narrow.matches) room = { l: pad, r: w - pad, t: h1.b + pad, b: side.t - pad }; else { room = { l: Math.max(h1.r, side.r) + gap, r: w - pad, t: top, b: h - pad }; show.l = room.l; }
+      } else {
+        const words = within([c]);
+        if (narrow.matches) { room = { l: pad, r: w - pad, t: top, b: words.t - gap }; show.b = words.t - gap; }
+        else if (c.classList.contains('right')) { room = { l: pad, r: words.l - gap, t: top, b: h - pad }; show.r = words.l - gap; }
+        else { room = { l: words.r + gap, r: w - pad, t: top, b: h - pad }; show.l = words.r + gap; }
+      }
+      const [cx, cy, fw, fh] = FRAMES[i], k = Math.min(Math.max(40, room.r - room.l) / fw, Math.max(40, room.b - room.t) / fh, 1.5);
+      return { k, x: (room.l + room.r) / 2 - cx * k, y: (room.t + room.b) / 2 - cy * k, show };
+    });
+  }
 
   // The disk: 494.3 GB round the ring, starting at 200 degrees. First what can go, then everything else, then free space.
   const DISK = 494.3, CAN = 124.3, REST = 213.4, FREE = 156.6, SAFE = 61.3, START = 200, GAP = 1.1;
@@ -133,13 +147,22 @@
   }
 
   function camera() {
-    const stops = (narrow.matches ? NARROW : WIDE).map(frame);
     const i = Math.min(LAST - 1, Math.floor(pos)), t = ease(clamp((pos - i - .22) / .56));   // hold at each stop, travel between them
     const a = stops[i], b = stops[i + 1], k = a.k * (b.k / a.k) ** t, u = Math.abs(b.k - a.k) < 1e-4 ? t : (k - a.k) / (b.k - a.k);
     stage.style.transform = `translate(${mix(a.x, b.x, u)}px,${mix(a.y, b.y, u)}px) scale(${k})`;
+    // The soft edge beside the words holds until they have gone; only then does the whole scene show.
+    const near = Math.round(pos), up = 1 - clamp((Math.abs(pos - near) - .24) / .1), w = view.clientWidth, h = view.clientHeight;
+    const open = { l: -fade, r: w + fade, t: -fade, b: h + fade }, m = (side) => mix(open[side], stops[near].show[side], up);
+    shown = { l: m('l'), r: m('r'), t: m('t'), b: m('b'), fade };
+    lens.style.maskImage = lens.style.webkitMaskImage = `linear-gradient(90deg,#0000 ${m('l') - fade}px,#000 ${m('l')}px,#000 ${m('r')}px,#0000 ${m('r') + fade}px),linear-gradient(#0000 ${m('t') - fade}px,#000 ${m('t')}px,#000 ${m('b')}px,#0000 ${m('b') + fade}px)`;
     scene();
+    // Words are only up while the camera is still, and are gone before it moves.
+    chapters.forEach((c, n) => {
+      const o = 1 - clamp((Math.abs(pos - n) - .13) / .1);
+      c.style.opacity = o; c.classList.toggle('on', o > .02);
+    });
     const n = Math.round(pos);
-    if (n !== at) { at = n; view.dataset.at = n; for (const c of chapters) c.classList.toggle('on', +c.dataset.chapter === n); }
+    if (n !== at) { at = n; view.dataset.at = n; }
   }
 
   function step() {     // follow the scroll with a little weight, and stop when settled
@@ -154,9 +177,14 @@
     if (calm.matches) { pos = Math.round(goal); return camera(); }
     if (!running && goal !== pos) { running = true; requestAnimationFrame(step); }
   }
+  const settle = () => { measure(); scrolled(); camera(); };
+  window.storyAt = (p) => { pos = goal = p; camera(); return shown; };     // for checking a moment of the story by hand
 
   addEventListener('scroll', scrolled, { passive: true });
-  addEventListener('resize', () => { scrolled(); camera(); });
+  addEventListener('resize', settle);
+  addEventListener('load', settle);
+  document.fonts?.ready.then(settle);
+  measure();
   scrolled();
   pos = goal;
   camera();
